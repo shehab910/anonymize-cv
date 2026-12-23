@@ -5,12 +5,12 @@ import type { NameOverride } from "@/core/detect"
 import { contentCode } from "@/core/naming"
 import type { ExtractedDoc } from "@/core/types"
 import * as db from "@/features/projects/db"
-import type { FileChoices, Project } from "@/features/projects/db"
+import type { FileChoices, Project, ReviewState } from "@/features/projects/db"
 import { pdf } from "@/lib/pdf-client"
 
 type CvStatus = "reading" | "ready" | "error"
 
-export interface CvFile extends FileChoices {
+export interface CvFile extends FileChoices, ReviewState {
   id: string
   fileName: string
   bytes: Uint8Array
@@ -176,6 +176,8 @@ export async function addFiles(files: readonly File[]): Promise<AddResult> {
       nameOverride: null,
       customTerms: [],
       toggles: {},
+      reviewed: false,
+      reviewedAt: null,
     })
   }
   result.added = fresh.length
@@ -192,6 +194,8 @@ export async function addFiles(files: readonly File[]): Promise<AddResult> {
       nameOverride: f.nameOverride,
       customTerms: f.customTerms,
       toggles: f.toggles,
+      reviewed: f.reviewed,
+      reviewedAt: f.reviewedAt,
       blob: new Blob([f.bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" }),
     })),
   )
@@ -241,4 +245,20 @@ export function addCustomTerm(id: string, term: string) {
 
 export function removeCustomTerm(id: string, term: string) {
   updateChoices(id, (f) => ({ customTerms: f.customTerms.filter((t) => t !== term) }))
+}
+
+/** Marks a CV reviewed or not. Idempotent: marking a reviewed CV again only refreshes its time. */
+export function setReviewed(id: string, reviewed: boolean) {
+  const state: ReviewState = { reviewed, reviewedAt: reviewed ? Date.now() : null }
+  update(id, () => state)
+  persist(db.updateFile(id, state))
+}
+
+/** The first CV in project order that isn't reviewed yet. */
+export function firstUnreviewed(files: readonly CvFile[]): CvFile | undefined {
+  return files.find((f) => !f.reviewed)
+}
+
+export function reviewedCount(files: readonly CvFile[]): number {
+  return files.filter((f) => f.reviewed).length
 }

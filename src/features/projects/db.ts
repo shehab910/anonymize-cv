@@ -21,6 +21,15 @@ export interface ProjectSummary extends Project {
   fileCount: number
   /** Roughly what the project takes in this browser: its original PDFs plus their records. */
   bytes: number
+  /** How many of its CVs are marked reviewed. */
+  reviewedCount: number
+}
+
+/** Whether someone has gone through a CV. Changing its choices afterwards keeps it reviewed. */
+export interface ReviewState {
+  reviewed: boolean
+  /** Epoch milliseconds of the last time it was marked reviewed; null while it isn't. */
+  reviewedAt: number | null
 }
 
 /** The review choices for one CV: everything the user can change after upload. */
@@ -41,11 +50,22 @@ interface StoredFile extends FileChoices {
   addedAt: number
   /** Byte size of the original PDF. Set by `addFiles`; missing on files stored before it existed. */
   size?: number
+  /** Missing on files stored before review tracking existed: those count as not reviewed. */
+  reviewed?: boolean
+  reviewedAt?: number | null
 }
 
 export interface StoredFileWithBytes extends StoredFile {
   /** The original PDF, untouched. */
   blob: Blob
+}
+
+/** A loaded file: review state is always present, whatever the record's age. */
+export type LoadedFile = StoredFileWithBytes & ReviewState
+
+function reviewState(file: StoredFile): ReviewState {
+  const reviewed = file.reviewed === true
+  return { reviewed, reviewedAt: reviewed ? (file.reviewedAt ?? null) : null }
 }
 
 interface Schema extends DBSchema {
@@ -95,6 +115,7 @@ export async function listProjects(): Promise<ProjectSummary[]> {
         ...p,
         fileCount: files.length,
         bytes: sizes.reduce((sum, n) => sum + n, JSON.stringify(p).length),
+        reviewedCount: files.filter((f) => reviewState(f).reviewed).length,
       }
     })
   )
@@ -104,7 +125,7 @@ export async function listProjects(): Promise<ProjectSummary[]> {
 
 export async function getProject(
   id: string
-): Promise<{ project: Project; files: StoredFileWithBytes[] } | undefined> {
+): Promise<{ project: Project; files: LoadedFile[] } | undefined> {
   const database = await db()
   const tx = database.transaction(["projects", "files", "blobs"])
   const project = await tx.objectStore("projects").get(id)
@@ -114,7 +135,7 @@ export async function getProject(
   const files = await Promise.all(
     metas.map(async (meta) => {
       const blob = await blobs.get(meta.id)
-      return blob ? { ...meta, blob } : null
+      return blob ? { ...meta, ...reviewState(meta), blob } : null
     })
   )
   await tx.done
@@ -205,9 +226,10 @@ export async function addFiles(
   await tx.done
 }
 
+/** Changes a file's choices and/or review state; whatever isn't in `change` is kept. */
 export async function updateFile(
   id: string,
-  change: Partial<FileChoices>
+  change: Partial<FileChoices & ReviewState>
 ): Promise<void> {
   const database = await db()
   const tx = database.transaction(["projects", "files"], "readwrite")
