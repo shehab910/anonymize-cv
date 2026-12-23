@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { openDefaultProject, standardFixture, uploadCv } from "./fixtures"
+import { openDefaultProject, standardFixture, uploadCv, uploadCvs, variantFixture } from "./fixtures"
 
 const PHONE = "+966 55 123 4567"
 
@@ -87,4 +87,38 @@ test("the review page fits the window: only the CV view scrolls", async ({ page 
   expect(sizes.view[0]).toBeGreaterThan(sizes.view[1])
   await expect(page.getByRole("contentinfo")).toBeInViewport()
   await expect(page.getByRole("button", { name: /^Mark reviewed/u })).toBeInViewport()
+})
+
+test("Expand all / Collapse all opens every group and is remembered", async ({ page }) => {
+  const first = await standardFixture("First.pdf")
+  const second = await variantFixture("Second.pdf", "Second author")
+  await openDefaultProject(page)
+  await uploadCvs(page, [first, second])
+  await page.getByRole("link", { name: "Start review" }).click()
+
+  const sidebar = page.getByTestId("review-sidebar")
+  const triggers = page.getByTestId("removed-items").locator("button[aria-expanded]")
+  await expect(triggers.first()).toBeVisible()
+  const groups = await triggers.count()
+  expect(groups).toBeGreaterThan(1)
+  await expect(page.getByTestId("removed-items").locator("button[aria-expanded=true]")).toHaveCount(0)
+
+  await sidebar.getByRole("button", { name: "Expand all" }).click()
+  await expect(page.getByTestId("removed-items").locator("button[aria-expanded=true]")).toHaveCount(groups)
+  await expect(page.getByTestId("group-phone").getByText(PHONE)).toBeVisible()
+
+  // The choice carries over to the next CV and survives a reload.
+  await page.getByRole("button", { name: "Mark reviewed & next" }).click()
+  await expect(page.getByTestId("output-name")).toContainText(second.code)
+  await expect(page.getByTestId("removed-items").locator("button[aria-expanded=true]")).toHaveCount(groups)
+  await page.reload()
+  await expect(page.getByTestId("removed-items").locator("button[aria-expanded=true]")).toHaveCount(groups)
+
+  await sidebar.getByRole("button", { name: "Collapse all" }).click()
+  await expect(page.getByTestId("removed-items").locator("button[aria-expanded=true]")).toHaveCount(0)
+  await expect(page.getByTestId("group-phone").getByText(PHONE)).toBeHidden()
+  await page.reload()
+  await expect(triggers.first()).toBeVisible()
+  await expect(page.getByTestId("removed-items").locator("button[aria-expanded=true]")).toHaveCount(0)
+  await expect(sidebar.getByRole("button", { name: "Expand all" })).toBeVisible()
 })

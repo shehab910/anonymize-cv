@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
+import { Kbd } from "@/components/ui/kbd"
 import {
   Card,
   CardAction,
@@ -61,7 +62,10 @@ import {
   setToggle,
 } from "@/features/cv/store"
 import type { CvFile } from "@/features/cv/store"
+import { detectionCategories } from "@/core/types"
 import type { DetectionCategory, RedactionInput } from "@/core/types"
+import { forcedLeftovers } from "@/features/cv/e2e-hooks"
+import { storeGroupsChoice, storedGroupsChoice } from "@/features/cv/review-prefs"
 import { pdf } from "@/lib/pdf-client"
 
 export const Route = createFileRoute("/p/$projectId/review/$fileId")({
@@ -197,8 +201,10 @@ function Review({
   const prefix = useSelector(cvStore, (s) => s.prefix)
   const [view, setView] = useState<View>("detections")
   const [hovered, setHovered] = useState<string | null>(null)
+  // Expand all / Collapse all is remembered across CVs and reloads; single groups are not.
   const [openGroups, setOpenGroups] = useState<ReadonlySet<DetectionCategory>>(
-    () => new Set()
+    () =>
+      new Set(storedGroupsChoice() === "expanded" ? detectionCategories : [])
   )
   const analysis = analyze(file)
   const input = useMemo(
@@ -224,7 +230,9 @@ function Review({
     })),
   })
 
-  const leftovers = redacted.data?.leftovers ?? []
+  const leftovers = redacted.data
+    ? [...redacted.data.leftovers, ...forcedLeftovers()]
+    : []
   const checking = input !== null && redacted.isPending
 
   const markAndAdvance = () => {
@@ -397,10 +405,13 @@ function Review({
             disabled={checking}
             onClick={primary}
             title="Enter or →"
+            aria-keyshortcuts="Enter ArrowRight"
           >
-            {checking ? <Spinner data-icon="inline-start" /> : null}
             {next ? "Mark reviewed & next" : "Mark reviewed & finish"}
-            {next ? (
+            {/* The spinner takes the icon's slot so the label doesn't move while it loads. */}
+            {checking ? (
+              <Spinner data-icon="inline-end" className="size-3" />
+            ) : next ? (
               <HugeiconsIcon
                 icon={ArrowRight01Icon}
                 strokeWidth={2}
@@ -413,6 +424,12 @@ function Review({
                 data-icon="inline-end"
               />
             )}
+            <Kbd
+              aria-hidden
+              className="ml-0.5 h-4 min-w-4 bg-primary-foreground/15 text-primary-foreground/80"
+            >
+              ↵
+            </Kbd>
           </Button>
         </div>
       </div>
@@ -518,6 +535,7 @@ function Review({
                     variant="ghost"
                     size="xs"
                     onClick={() => {
+                      storeGroupsChoice(allOpen ? "collapsed" : "expanded")
                       setOpenGroups(allOpen ? new Set() : new Set(categories))
                     }}
                   >
