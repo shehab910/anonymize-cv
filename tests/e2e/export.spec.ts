@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test"
 import { strFromU8, unzipSync } from "fflate"
 
 import { plainText } from "../fixtures/make-cv"
-import { standardFixture, uploadCv } from "./fixtures"
+import { openDefaultProject, standardFixture, uploadCv } from "./fixtures"
 
 test.beforeEach(async ({ page }) => {
   // Without the File System Access pickers the app falls back to plain downloads.
@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 test("without file pickers, the zip is downloaded with originals, cleaned copies and a mapping", async ({ page }) => {
   const cv = await standardFixture()
   const newName = `Jonathan-${cv.code}.pdf`
-  await page.goto("/")
+  await openDefaultProject(page)
   await uploadCv(page, cv)
   await expect(page.getByTestId("cv-row")).toContainText(newName)
 

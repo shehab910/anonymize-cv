@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test"
 
-import { standardFixture, uploadCv } from "./fixtures"
+import { openDefaultProject, standardFixture, uploadCv } from "./fixtures"
 
 test("an uploaded CV gets a row with the first name and content code", async ({ page }) => {
   const cv = await standardFixture()
-  await page.goto("/")
+  await openDefaultProject(page)
   await uploadCv(page, cv)
 
   const row = page.getByTestId("cv-row")
@@ -16,7 +16,7 @@ test("an uploaded CV gets a row with the first name and content code", async ({ 
 
 test("the prefix is added to the new file name", async ({ page }) => {
   const cv = await standardFixture()
-  await page.goto("/")
+  await openDefaultProject(page)
   await uploadCv(page, cv)
   await expect(page.getByTestId("cv-row")).toContainText(`Jonathan-${cv.code}.pdf`)
 

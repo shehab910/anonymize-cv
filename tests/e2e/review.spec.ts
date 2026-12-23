@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test"
 
-import { standardFixture, uploadCv } from "./fixtures"
+import { openDefaultProject, standardFixture, uploadCv } from "./fixtures"
 
 const PHONE = "+966 55 123 4567"
 
 test("review shows overlays, toggles a detection and verifies the cleaned file", async ({ page }) => {
   const cv = await standardFixture()
-  await page.goto("/")
+  await openDefaultProject(page)
   await uploadCv(page, cv)
   await page.getByTestId("cv-row").getByRole("link", { name: "Review" }).click()
 

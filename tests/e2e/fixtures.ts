@@ -1,3 +1,4 @@
+import { expect } from "@playwright/test"
 import type { Page } from "@playwright/test"
 
 import { contentCode } from "../../src/core/naming"
@@ -23,4 +24,11 @@ export async function uploadCv(page: Page, cv: FixtureCv): Promise<void> {
     mimeType: "application/pdf",
     buffer: Buffer.from(cv.bytes),
   })
+}
+
+/** A fresh browser context has no projects, so the app opens a new default project. */
+export async function openDefaultProject(page: Page): Promise<void> {
+  await page.goto("/")
+  await expect(page).toHaveURL(/\/p\/[^/]+$/u)
+  await expect(page.getByLabel("Project name")).toHaveValue("Untitled project")
 }
