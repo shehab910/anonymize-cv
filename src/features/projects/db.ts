@@ -19,6 +19,8 @@ export interface Project {
 
 export interface ProjectSummary extends Project {
   fileCount: number
+  /** Roughly what the project takes in this browser: its original PDFs plus their records. */
+  bytes: number
 }
 
 /** The review choices for one CV: everything the user can change after upload. */
@@ -37,6 +39,8 @@ interface StoredFile extends FileChoices {
   code: string
   /** Keeps upload order. */
   addedAt: number
+  /** Byte size of the original PDF. Set by `addFiles`; missing on files stored before it existed. */
+  size?: number
 }
 
 export interface StoredFileWithBytes extends StoredFile {
@@ -60,7 +64,9 @@ function db(): Promise<IDBPDatabase<Schema>> {
   connection ??= openDB<Schema>(DB_NAME, DB_VERSION, {
     upgrade(database) {
       database.createObjectStore("projects", { keyPath: "id" })
-      database.createObjectStore("files", { keyPath: "id" }).createIndex("byProject", "projectId")
+      database
+        .createObjectStore("files", { keyPath: "id" })
+        .createIndex("byProject", "projectId")
       database.createObjectStore("blobs")
     },
   })
@@ -70,15 +76,35 @@ function db(): Promise<IDBPDatabase<Schema>> {
 /** Newest activity first. */
 export async function listProjects(): Promise<ProjectSummary[]> {
   const database = await db()
-  const tx = database.transaction(["projects", "files"])
+  const tx = database.transaction(["projects", "files", "blobs"])
   const projects = await tx.objectStore("projects").getAll()
   const index = tx.objectStore("files").index("byProject")
-  const summaries = await Promise.all(projects.map(async (p) => ({ ...p, fileCount: await index.count(p.id) })))
+  const blobs = tx.objectStore("blobs")
+  const summaries = await Promise.all(
+    projects.map(async (p) => {
+      const files = await index.getAll(p.id)
+      const sizes = await Promise.all(
+        // Older records lack `size`; a Blob's size is known without reading its bytes.
+        files.map(
+          async (f) =>
+            (f.size ?? (await blobs.get(f.id))?.size ?? 0) +
+            JSON.stringify(f).length
+        )
+      )
+      return {
+        ...p,
+        fileCount: files.length,
+        bytes: sizes.reduce((sum, n) => sum + n, JSON.stringify(p).length),
+      }
+    })
+  )
   await tx.done
   return summaries.sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
-export async function getProject(id: string): Promise<{ project: Project; files: StoredFileWithBytes[] } | undefined> {
+export async function getProject(
+  id: string
+): Promise<{ project: Project; files: StoredFileWithBytes[] } | undefined> {
   const database = await db()
   const tx = database.transaction(["projects", "files", "blobs"])
   const project = await tx.objectStore("projects").get(id)
@@ -89,27 +115,40 @@ export async function getProject(id: string): Promise<{ project: Project; files:
     metas.map(async (meta) => {
       const blob = await blobs.get(meta.id)
       return blob ? { ...meta, blob } : null
-    }),
+    })
   )
   await tx.done
   return {
     project,
-    files: files.filter((f) => f !== null).sort((a, b) => a.addedAt - b.addedAt),
+    files: files
+      .filter((f) => f !== null)
+      .sort((a, b) => a.addedAt - b.addedAt),
   }
 }
 
-export async function createProject(init: Pick<Project, "name" | "prefix">): Promise<Project> {
+export async function createProject(
+  init: Pick<Project, "name" | "prefix">
+): Promise<Project> {
   const now = Date.now()
-  const project: Project = { id: crypto.randomUUID(), createdAt: now, updatedAt: now, ...init }
+  const project: Project = {
+    id: crypto.randomUUID(),
+    createdAt: now,
+    updatedAt: now,
+    ...init,
+  }
   await (await db()).add("projects", project)
   return project
 }
 
-export async function updateProject(id: string, change: Partial<Pick<Project, "name" | "prefix">>): Promise<void> {
+export async function updateProject(
+  id: string,
+  change: Partial<Pick<Project, "name" | "prefix">>
+): Promise<void> {
   const database = await db()
   const tx = database.transaction("projects", "readwrite")
   const project = await tx.store.get(id)
-  if (project) await tx.store.put({ ...project, ...change, updatedAt: Date.now() })
+  if (project)
+    await tx.store.put({ ...project, ...change, updatedAt: Date.now() })
   await tx.done
 }
 
@@ -117,15 +156,26 @@ export async function updateProject(id: string, change: Partial<Pick<Project, "n
 export async function deleteProject(id: string): Promise<void> {
   const database = await db()
   const tx = database.transaction(["projects", "files", "blobs"], "readwrite")
-  const fileIds = await tx.objectStore("files").index("byProject").getAllKeys(id)
+  const fileIds = await tx
+    .objectStore("files")
+    .index("byProject")
+    .getAllKeys(id)
   await Promise.all([
     tx.objectStore("projects").delete(id),
-    ...fileIds.flatMap((fileId) => [tx.objectStore("files").delete(fileId), tx.objectStore("blobs").delete(fileId)]),
+    ...fileIds.flatMap((fileId) => [
+      tx.objectStore("files").delete(fileId),
+      tx.objectStore("blobs").delete(fileId),
+    ]),
   ])
   await tx.done
 }
 
-type ProjectStore = IDBPObjectStore<Schema, ArrayLike<StoreNames<Schema>>, "projects", "readwrite">
+type ProjectStore = IDBPObjectStore<
+  Schema,
+  ArrayLike<StoreNames<Schema>>,
+  "projects",
+  "readwrite"
+>
 
 /** Marks the project as changed now. */
 async function touch(store: ProjectStore, projectId: string) {
@@ -133,7 +183,9 @@ async function touch(store: ProjectStore, projectId: string) {
   if (project) await store.put({ ...project, updatedAt: Date.now() })
 }
 
-export async function addFiles(files: readonly StoredFileWithBytes[]): Promise<void> {
+export async function addFiles(
+  files: readonly StoredFileWithBytes[]
+): Promise<void> {
   if (files.length === 0) return
   const database = await db()
   const tx = database.transaction(["projects", "files", "blobs"], "readwrite")
@@ -141,14 +193,22 @@ export async function addFiles(files: readonly StoredFileWithBytes[]): Promise<v
   await Promise.all(
     files.flatMap(({ blob, ...meta }) => {
       projectIds.add(meta.projectId)
-      return [tx.objectStore("files").add(meta), tx.objectStore("blobs").add(blob, meta.id)]
-    }),
+      return [
+        tx.objectStore("files").add({ ...meta, size: blob.size }),
+        tx.objectStore("blobs").add(blob, meta.id),
+      ]
+    })
   )
-  await Promise.all([...projectIds].map((id) => touch(tx.objectStore("projects"), id)))
+  await Promise.all(
+    [...projectIds].map((id) => touch(tx.objectStore("projects"), id))
+  )
   await tx.done
 }
 
-export async function updateFile(id: string, change: Partial<FileChoices>): Promise<void> {
+export async function updateFile(
+  id: string,
+  change: Partial<FileChoices>
+): Promise<void> {
   const database = await db()
   const tx = database.transaction(["projects", "files"], "readwrite")
   const file = await tx.objectStore("files").get(id)
@@ -163,7 +223,10 @@ export async function deleteFile(id: string): Promise<void> {
   const database = await db()
   const tx = database.transaction(["projects", "files", "blobs"], "readwrite")
   const file = await tx.objectStore("files").get(id)
-  await Promise.all([tx.objectStore("files").delete(id), tx.objectStore("blobs").delete(id)])
+  await Promise.all([
+    tx.objectStore("files").delete(id),
+    tx.objectStore("blobs").delete(id),
+  ])
   if (file) await touch(tx.objectStore("projects"), file.projectId)
   await tx.done
 }
@@ -171,10 +234,36 @@ export async function deleteFile(id: string): Promise<void> {
 /** Asks the browser not to evict this site's storage under pressure. Safe to call repeatedly. */
 export async function requestPersistence(): Promise<void> {
   try {
-    if (typeof navigator === "undefined" || !("storage" in navigator) || typeof navigator.storage.persist !== "function") return
+    if (
+      typeof navigator === "undefined" ||
+      !("storage" in navigator) ||
+      typeof navigator.storage.persist !== "function"
+    )
+      return
     if (await navigator.storage.persisted()) return
     await navigator.storage.persist()
   } catch {
     // Not supported or refused: data still stays until the browser needs the space.
+  }
+}
+
+/** What this site stores in the browser overall, and how much it may use. Undefined where unsupported. */
+export async function storageEstimate(): Promise<
+  { usage: number; quota: number } | undefined
+> {
+  try {
+    if (
+      typeof navigator === "undefined" ||
+      !("storage" in navigator) ||
+      typeof navigator.storage.estimate !== "function"
+    ) {
+      return undefined
+    }
+    const { usage, quota } = await navigator.storage.estimate()
+    return usage === undefined || quota === undefined
+      ? undefined
+      : { usage, quota }
+  } catch {
+    return undefined
   }
 }

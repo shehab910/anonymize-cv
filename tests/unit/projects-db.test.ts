@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto"
 
+import { openDB } from "idb"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -13,8 +14,14 @@ import {
   updateProject,
 } from "@/features/projects/db"
 import type { StoredFileWithBytes } from "@/features/projects/db"
+import { formatBytes } from "@/lib/format-bytes"
 
-function storedFile(projectId: string, fileName: string, bytes: number[], addedAt: number): StoredFileWithBytes {
+function storedFile(
+  projectId: string,
+  fileName: string,
+  bytes: number[],
+  addedAt: number
+): StoredFileWithBytes {
   return {
     id: crypto.randomUUID(),
     projectId,
@@ -64,7 +71,10 @@ describe("projects storage", () => {
     const file = storedFile(project.id, "cv.pdf", [1], 1)
     await addFiles([file])
     await updateFile(file.id, { toggles: { d1: false } })
-    await updateFile(file.id, { nameOverride: { first: "Jon", others: ["Doe"] }, customTerms: ["ACME"] })
+    await updateFile(file.id, {
+      nameOverride: { first: "Jon", others: ["Doe"] },
+      customTerms: ["ACME"],
+    })
 
     const [loaded] = (await getProject(project.id))?.files ?? []
     expect(loaded?.toggles).toEqual({ d1: false })
@@ -88,7 +98,10 @@ describe("projects storage", () => {
     const older = await createProject({ name: "Older", prefix: "" })
     await new Promise((r) => setTimeout(r, 5))
     const newer = await createProject({ name: "Newer", prefix: "" })
-    await addFiles([storedFile(newer.id, "x.pdf", [1], 1), storedFile(newer.id, "y.pdf", [2], 2)])
+    await addFiles([
+      storedFile(newer.id, "x.pdf", [1], 1),
+      storedFile(newer.id, "y.pdf", [2], 2),
+    ])
 
     const list = await listProjects()
     const ids = list.map((p) => p.id)
@@ -103,17 +116,94 @@ describe("projects storage", () => {
     const drop = storedFile(project.id, "drop.pdf", [2], 2)
     await addFiles([keep, drop])
     await deleteFile(drop.id)
-    expect((await getProject(project.id))?.files.map((f) => f.id)).toEqual([keep.id])
+    expect((await getProject(project.id))?.files.map((f) => f.id)).toEqual([
+      keep.id,
+    ])
   })
 
   it("deletes a project with all its files, leaving other projects alone", async () => {
     const doomed = await createProject({ name: "Doomed", prefix: "" })
     const other = await createProject({ name: "Other", prefix: "" })
-    await addFiles([storedFile(doomed.id, "a.pdf", [1], 1), storedFile(other.id, "b.pdf", [2], 1)])
+    await addFiles([
+      storedFile(doomed.id, "a.pdf", [1], 1),
+      storedFile(other.id, "b.pdf", [2], 1),
+    ])
 
     await deleteProject(doomed.id)
     expect(await getProject(doomed.id)).toBeUndefined()
     expect((await listProjects()).some((p) => p.id === doomed.id)).toBe(false)
     expect((await getProject(other.id))?.files).toHaveLength(1)
+  })
+
+  it("sums the stored PDF sizes per project, plus a little for the records", async () => {
+    const project = await createProject({ name: "Sized", prefix: "" })
+    const empty = await createProject({ name: "Empty", prefix: "" })
+    await addFiles([
+      storedFile(
+        project.id,
+        "a.pdf",
+        Array.from({ length: 3000 }, () => 1),
+        1
+      ),
+      storedFile(
+        project.id,
+        "b.pdf",
+        Array.from({ length: 2000 }, () => 2),
+        2
+      ),
+    ])
+
+    const list = await listProjects()
+    const sized = list.find((p) => p.id === project.id)?.bytes ?? 0
+    const bare = list.find((p) => p.id === empty.id)?.bytes ?? 0
+    expect(sized).toBeGreaterThan(5000)
+    expect(sized).toBeLessThan(6000)
+    expect(bare).toBeGreaterThan(0)
+    expect(bare).toBeLessThan(500)
+    expect((await getProject(project.id))?.files.map((f) => f.size)).toEqual([
+      3000, 2000,
+    ])
+  })
+
+  it("falls back to the blob's size for files stored without one", async () => {
+    const project = await createProject({ name: "Old record", prefix: "" })
+    const { blob, ...meta } = storedFile(
+      project.id,
+      "old.pdf",
+      Array.from({ length: 4000 }, () => 3),
+      1
+    )
+    const raw = await openDB("anonymize-cv", 1)
+    const tx = raw.transaction(["files", "blobs"], "readwrite")
+    await Promise.all([
+      tx.objectStore("files").add(meta),
+      tx.objectStore("blobs").add(blob, meta.id),
+    ])
+    await tx.done
+    raw.close()
+
+    const bytes =
+      (await listProjects()).find((p) => p.id === project.id)?.bytes ?? 0
+    expect(bytes).toBeGreaterThan(4000)
+    expect(bytes).toBeLessThan(5000)
+  })
+})
+
+describe("formatBytes", () => {
+  it.each([
+    [0, "0 B"],
+    [-5, "0 B"],
+    [Number.NaN, "0 B"],
+    [999, "999 B"],
+    [1000, "1 KB"],
+    [1234, "1.2 KB"],
+    [9960, "10 KB"],
+    [340_000, "340 KB"],
+    [999_600, "1 MB"],
+    [1_234_567, "1.2 MB"],
+    [25_000_000, "25 MB"],
+    [3_500_000_000, "3.5 GB"],
+  ])("%d -> %s", (bytes, text) => {
+    expect(formatBytes(bytes)).toBe(text)
   })
 })

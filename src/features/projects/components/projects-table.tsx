@@ -12,8 +12,16 @@ import {
 } from "@tanstack/react-table"
 
 import { Button } from "@/components/ui/button"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { deleteProject } from "@/features/cv/store"
+import { formatBytes } from "@/lib/format-bytes"
 
 import type { ProjectSummary } from "../db"
 import { ConfirmDelete } from "./confirm-delete"
@@ -26,11 +34,17 @@ const features = tableFeatures({
 
 const column = createColumnHelper<typeof features, ProjectSummary>()
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" })
+const dateFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeStyle: "short",
+})
 
 function DateCell({ time }: { time: number }) {
   return (
-    <time dateTime={new Date(time).toISOString()} className="whitespace-nowrap text-muted-foreground">
+    <time
+      dateTime={new Date(time).toISOString()}
+      className="whitespace-nowrap text-muted-foreground"
+    >
       {dateFormat.format(time)}
     </time>
   )
@@ -42,7 +56,11 @@ function DeleteProject({ project }: { project: ProjectSummary }) {
   return (
     <ConfirmDelete
       trigger={
-        <Button variant="ghost" size="icon-sm" aria-label={`Delete project ${project.name}`}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Delete project ${project.name}`}
+        >
           <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} />
         </Button>
       }
@@ -75,6 +93,14 @@ const columns = column.columns([
     header: "CVs",
     cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
   }),
+  column.accessor("bytes", {
+    header: "Storage",
+    cell: (info) => (
+      <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+        {formatBytes(info.getValue())}
+      </span>
+    ),
+  }),
   column.accessor("updatedAt", {
     header: "Updated",
     cell: (info) => <DateCell time={info.getValue()} />,
@@ -101,7 +127,12 @@ function SortIndicator({ direction }: { direction: false | "asc" | "desc" }) {
 
 /** Rows arrive newest first; headers sort. */
 export function ProjectsTable({ projects }: { projects: ProjectSummary[] }) {
-  const table = useTable({ features, columns, data: projects, getRowId: (p) => p.id })
+  const table = useTable({
+    features,
+    columns,
+    data: projects,
+    getRowId: (p) => p.id,
+  })
 
   return (
     <div className="overflow-hidden rounded-xl border">
