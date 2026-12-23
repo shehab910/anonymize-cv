@@ -75,7 +75,7 @@ function DeleteProject({ project }: { project: ProjectSummary }) {
   )
 }
 
-// One entry per column: add more (e.g. review status) here.
+// One entry per column: add more here.
 const columns = column.columns([
   column.accessor("name", {
     header: "Name",
@@ -93,6 +93,28 @@ const columns = column.columns([
     header: "CVs",
     cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
   }),
+  column.accessor(
+    (p) => (p.fileCount === 0 ? 0 : p.reviewedCount / p.fileCount),
+    {
+      id: "reviewed",
+      header: "Reviewed",
+      cell: (info) => {
+        const { reviewedCount, fileCount } = info.row.original
+        const done = fileCount > 0 && reviewedCount === fileCount
+        return (
+          <span
+            className={
+              done
+                ? "whitespace-nowrap text-emerald-700 tabular-nums dark:text-emerald-400"
+                : "whitespace-nowrap tabular-nums"
+            }
+          >
+            {reviewedCount} / {fileCount}
+          </span>
+        )
+      },
+    }
+  ),
   column.accessor("bytes", {
     header: "Storage",
     cell: (info) => (

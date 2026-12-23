@@ -1,4 +1,9 @@
-import { ArrowLeft01Icon, Delete02Icon } from "@hugeicons/core-free-icons"
+import {
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  CheckmarkCircle02Icon,
+  Delete02Icon,
+} from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useSelector } from "@tanstack/react-store"
@@ -8,7 +13,13 @@ import { DropZone } from "@/features/cv/components/drop-zone"
 import { ExportBar } from "@/features/cv/components/export-bar"
 import { FilesTable } from "@/features/cv/components/files-table"
 import { PrefixForm } from "@/features/cv/components/prefix-form"
-import { cvStore, deleteProject } from "@/features/cv/store"
+import { Progress } from "@/components/ui/progress"
+import {
+  cvStore,
+  deleteProject,
+  firstUnreviewed,
+  reviewedCount,
+} from "@/features/cv/store"
 import { ConfirmDelete } from "@/features/projects/components/confirm-delete"
 import { ProjectName } from "@/features/projects/components/project-name"
 import { formatBytes } from "@/lib/format-bytes"
@@ -80,10 +91,58 @@ function Workspace() {
       <DropZone compact={count > 0} />
       {count > 0 ? (
         <>
+          <ReviewProgress projectId={project.id} />
           <FilesTable projectId={project.id} />
           <ExportBar />
         </>
       ) : null}
+    </div>
+  )
+}
+
+/** Where the review stands, and the way into it: always the first CV not reviewed yet. */
+function ReviewProgress({ projectId }: { projectId: string }) {
+  const files = useSelector(cvStore, (s) => s.files)
+  const reviewed = reviewedCount(files)
+  const left = files.length - reviewed
+  const nextUp = firstUnreviewed(files)
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex w-56 flex-col gap-1.5" data-testid="review-progress">
+        <span className="text-sm font-medium tabular-nums">
+          {reviewed} of {files.length} reviewed
+        </span>
+        <Progress
+          value={(reviewed / files.length) * 100}
+          aria-label="CVs reviewed"
+        />
+      </div>
+      {nextUp ? (
+        <Link
+          to="/p/$projectId/review/$fileId"
+          params={{ projectId, fileId: nextUp.id }}
+          className={buttonVariants()}
+        >
+          {reviewed === 0
+            ? "Start review"
+            : `Continue review (${String(left)} left)`}
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            strokeWidth={2}
+            data-icon="inline-end"
+          />
+        </Link>
+      ) : (
+        <Button variant="secondary" disabled>
+          All reviewed
+          <HugeiconsIcon
+            icon={CheckmarkCircle02Icon}
+            strokeWidth={2}
+            data-icon="inline-end"
+          />
+        </Button>
+      )}
     </div>
   )
 }

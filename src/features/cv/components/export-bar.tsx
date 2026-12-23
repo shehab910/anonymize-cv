@@ -1,9 +1,19 @@
 import { ArrowDown01Icon, Download04Icon, FileZipIcon, FolderOpenIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useNavigate } from "@tanstack/react-router"
 import { useSelector } from "@tanstack/react-store"
 import { useState } from "react"
 import { toast } from "sonner"
 
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -29,7 +39,7 @@ import {
   zipName,
 } from "../export"
 import type { OutputFile } from "../export"
-import { cvStore, removeAllFiles } from "../store"
+import { cvStore, firstUnreviewed, removeAllFiles } from "../store"
 
 type Action = "folder" | "zip" | "download-redacted" | "download-both"
 
@@ -50,6 +60,18 @@ export function ExportBar() {
   const ready = files.filter((f) => f.status === "ready")
   const busy = progress !== null || files.some((f) => f.status === "reading")
   const canPickFolder = supportsFolderPicker()
+  const projectId = useSelector(cvStore, (s) => s.project?.id)
+  const navigate = useNavigate()
+  /** The save the user asked for while some CVs aren't reviewed yet; the warning is open while set. */
+  const [warned, setWarned] = useState<Action | null>(null)
+  const unreviewed = files.filter((f) => !f.reviewed).length
+  const nextUp = firstUnreviewed(files)
+
+  /** Warns (doesn't block) when CVs aren't reviewed. The picker then opens from the "Save anyway" click. */
+  function request(action: Action) {
+    if (unreviewed > 0) setWarned(action)
+    else void run(action)
+  }
 
   async function run(action: Action) {
     setProgress(0)
@@ -95,7 +117,7 @@ export function ExportBar() {
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-2">
         {canPickFolder ? (
-          <Button size="lg" disabled={busy || ready.length === 0} onClick={() => void run("folder")}>
+          <Button size="lg" disabled={busy || ready.length === 0} onClick={() => { request("folder") }}>
             <HugeiconsIcon icon={FolderOpenIcon} strokeWidth={2} data-icon="inline-start" />
             Save to folder…
           </Button>
@@ -105,7 +127,7 @@ export function ExportBar() {
             size="lg"
             variant={canPickFolder ? "outline" : "default"}
             disabled={busy || ready.length === 0}
-            onClick={() => void run("zip")}
+            onClick={() => { request("zip") }}
           >
             <HugeiconsIcon icon={FileZipIcon} strokeWidth={2} data-icon="inline-start" />
             {supportsSavePicker() ? "Save as zip…" : "Download zip"}
@@ -124,11 +146,11 @@ export function ExportBar() {
               <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
-              <DropdownMenuItem onClick={() => void run("download-redacted")}>
+              <DropdownMenuItem onClick={() => { request("download-redacted") }}>
                 <HugeiconsIcon icon={Download04Icon} strokeWidth={2} />
                 Download cleaned PDFs (no zip)
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void run("download-both")}>
+              <DropdownMenuItem onClick={() => { request("download-both") }}>
                 <HugeiconsIcon icon={Download04Icon} strokeWidth={2} />
                 Download cleaned + renamed originals
               </DropdownMenuItem>
@@ -148,6 +170,46 @@ export function ExportBar() {
         />
         {progress !== null ? <Progress value={progress} className="basis-full" aria-label="Export progress" /> : null}
       </CardContent>
+      <AlertDialog
+        open={warned !== null}
+        onOpenChange={(open) => {
+          if (!open) setWarned(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {unreviewed === 1 ? "1 CV isn't reviewed yet" : `${String(unreviewed)} CVs aren't reviewed yet`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              You can save now, but it's worth a quick look at each CV first to check what gets removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setWarned(null)
+                if (nextUp && projectId)
+                  void navigate({ to: "/p/$projectId/review/$fileId", params: { projectId, fileId: nextUp.id } })
+              }}
+            >
+              Review them
+            </Button>
+            <Button
+              onClick={() => {
+                const action = warned
+                setWarned(null)
+                // Runs inside this click, so the save picker still gets the user's gesture.
+                if (action) void run(action)
+              }}
+            >
+              Save anyway
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   )
 }
