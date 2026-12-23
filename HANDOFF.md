@@ -25,7 +25,7 @@ Will be deployed to Vercel as a static SPA.
   individual downloads as a fallback/option. Pickers must open **before** the slow work
   (user-activation), which is how `export-bar.tsx` and the review page already do it.
 - Stack: Vite 8 SPA + TanStack Router (file routes) / Query / Table **v9** / Store, shadcn
-  (preset `b6YWivFA9I` → base-mira style, Base UI, Hugeicons, `cn` package), Tailwind v4,
+  (preset `b6YWivFA9I` → base-mira style, olive base color, Base UI, Hugeicons, `cn` package), Tailwind v4,
   react-hook-form + zod 4, pnpm 12 (`~/.local/bin/pnpm`; add it to PATH), git.
 - Tests use **synthetic fixtures only**. Real CVs live at
   `/mnt/c/Users/shehab/Downloads/testcvs` (Windows `C:\Users\shehab\Downloads\testcvs`) and are only
@@ -36,28 +36,43 @@ Will be deployed to Vercel as a static SPA.
 - User rule: **never use the TypeScript `any` type**.
 
 ## Status (2026-12-23)
-Working and committed on `main`, pushed:
+Committed on `main`. Pushed up to `1d536aa` (CI green there); the review-workflow commits after it
+are **local only: push them** and confirm CI.
 - **Projects** (IndexedDB via `idb`, `src/features/projects/db.ts`; stores `projects`, `files`,
-  `blobs`). `/` = project table (Name, CVs, Storage, Updated, Created, delete; add columns in
-  `projects-table.tsx`), `/p/$projectId` = workspace, `/p/$projectId/review/$fileId` = review.
-  Every review change is written through; `extracted` is not stored (re-extracted on load).
-  `navigator.storage.persist()` on create/add. Deletes (CV, project, all CVs) always confirm.
+  `blobs`). `/` = project table (Name, CVs, Reviewed "3 / 12", Storage, Updated, Created, delete;
+  add columns in `projects-table.tsx`), `/p/$projectId` = workspace, `/p/$projectId/review/$fileId`
+  = review. Every review change is written through; `extracted` is not stored (re-extracted on
+  load). `navigator.storage.persist()` on create/add. Deletes (CV, project, all CVs) always confirm.
   Choices: default name "Untitled project" (rename inline); prefix per project, seeded from the
   last-used prefix (localStorage). A default project is created once per app start only when there
   are none; deleting the last one leaves the empty list until the next start.
-- **Review page (compact layout, user liked it):** save buttons + Verified badge in the top bar;
-  name is one clickable line opening the name form in a popover (info tooltips per field; the field
-  is labelled "Family name"); hint on the tabs row; groups collapsed with Expand/Collapse all;
-  "Remove other text" pinned at the bottom; `use-viewport-fit.ts` caps the sidebar to the viewport.
-- Upload → review → cleaned preview with leftover check → Save to folder / zip / downloads.
-- `pnpm check` = `tsc -b` + eslint + knip + vitest (110 tests). `pnpm test:e2e` (9 Playwright specs)
-  and `CV_DIR=/mnt/c/Users/shehab/Downloads/testcvs pnpm test:real` (11/11) pass. CI runs check + e2e.
+- **Review workflow:** per-file `reviewed`/`reviewedAt` on the file record (old records = not
+  reviewed; editing a reviewed CV keeps it reviewed). Review top bar: outline ‹, primary
+  "Mark reviewed & next →" / "Mark reviewed & finish" (Enter/→ shortcut outside inputs and
+  overlays; disabled while the leftover check runs; confirm dialog if leftovers were found),
+  separator, "N of M reviewed" + progress bar. Badge by the file name toggles To review / Reviewed.
+  No "Verified" badge any more (the leftover check almost never fires; the red alert stays).
+  Workspace: Status column, "Start review" / "Continue review (N left)" / "All reviewed ✓"
+  (upload order, ignores table sort); whole CV row opens the review (no Review button; text stays
+  selectable; file name is the real link). Saving the project with unreviewed CVs warns
+  (Cancel / Review them / Save anyway; "Save anyway" opens the picker from its own click).
+- **Review page layout:** fills the window at lg+ with no page scroll; only the CV view scrolls;
+  footer always visible (AGPL notice, must stay). Sidebar: name as one clickable line → popover
+  form with info tooltips ("First name", "Family name"); groups collapsed + Expand/Collapse all;
+  "Remove other text" pinned at the bottom. Inner scrollbars follow the theme via `color-scheme`.
+- Header: theme-aware logo (`src/components/logo.tsx`, same mark as `public/favicon.svg`, which
+  follows `prefers-color-scheme`).
+- Styling: the user wants it **left as is** (preset `b6YWivFA9I`; don't switch presets or retint).
+- `pnpm check` = `tsc -b` + eslint + knip + vitest (117 tests). `pnpm test:e2e` (14 Playwright
+  tests) and `CV_DIR=/mnt/c/Users/shehab/Downloads/testcvs pnpm test:real` (11/11) pass. CI runs
+  check + e2e.
 - `vercel.json`: SPA rewrite, strict CSP, security headers; `vite preview` mirrors them.
 
 ## Next tasks (in order)
-1. Ideas the user mentioned for later: more project-table columns (e.g. review status per project).
-   No e2e test covers Expand/Collapse all yet.
-2. Before deploying: make the GitHub repo public (AGPL). Optional: `pnpm approve` for pending
+1. Push the local commits and confirm CI is green.
+2. Small gaps: no e2e for Expand/Collapse all or for the leftover confirm dialog (synthetic fixtures
+   never produce leftovers); themed inner scrollbars were only checked by eye, not by tests.
+3. Before deploying: make the GitHub repo public (AGPL). Optional: `pnpm approve` for pending
    build scripts.
 
 ## Dev environment (WSL2, mirrored networking)
