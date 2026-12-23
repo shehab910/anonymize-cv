@@ -29,7 +29,7 @@ export interface FileChoices {
   toggles: Record<string, boolean>
 }
 
-export interface StoredFile extends FileChoices {
+interface StoredFile extends FileChoices {
   id: string
   projectId: string
   fileName: string

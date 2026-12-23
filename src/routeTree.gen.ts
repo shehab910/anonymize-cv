@@ -10,43 +10,66 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ReviewFileIdRouteImport } from './routes/review.$fileId'
+import { Route as PProjectIdRouteImport } from './routes/p.$projectId'
+import { Route as PProjectIdIndexRouteImport } from './routes/p.$projectId.index'
+import { Route as PProjectIdReviewFileIdRouteImport } from './routes/p.$projectId.review.$fileId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReviewFileIdRoute = ReviewFileIdRouteImport.update({
+const PProjectIdRoute = PProjectIdRouteImport.update({
+  id: '/p/$projectId',
+  path: '/p/$projectId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PProjectIdIndexRoute = PProjectIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PProjectIdRoute,
+} as any)
+const PProjectIdReviewFileIdRoute = PProjectIdReviewFileIdRouteImport.update({
   id: '/review/$fileId',
   path: '/review/$fileId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PProjectIdRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/review/$fileId': typeof ReviewFileIdRoute
+  '/p/$projectId': typeof PProjectIdRouteWithChildren
+  '/p/$projectId/': typeof PProjectIdIndexRoute
+  '/p/$projectId/review/$fileId': typeof PProjectIdReviewFileIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/review/$fileId': typeof ReviewFileIdRoute
+  '/p/$projectId': typeof PProjectIdIndexRoute
+  '/p/$projectId/review/$fileId': typeof PProjectIdReviewFileIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/review/$fileId': typeof ReviewFileIdRoute
+  '/p/$projectId': typeof PProjectIdRouteWithChildren
+  '/p/$projectId/': typeof PProjectIdIndexRoute
+  '/p/$projectId/review/$fileId': typeof PProjectIdReviewFileIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/review/$fileId'
+  fullPaths:
+    '/' | '/p/$projectId' | '/p/$projectId/' | '/p/$projectId/review/$fileId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/review/$fileId'
-  id: '__root__' | '/' | '/review/$fileId'
+  to: '/' | '/p/$projectId' | '/p/$projectId/review/$fileId'
+  id:
+    | '__root__'
+    | '/'
+    | '/p/$projectId'
+    | '/p/$projectId/'
+    | '/p/$projectId/review/$fileId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ReviewFileIdRoute: typeof ReviewFileIdRoute
+  PProjectIdRoute: typeof PProjectIdRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -58,19 +81,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/review/$fileId': {
-      id: '/review/$fileId'
-      path: '/review/$fileId'
-      fullPath: '/review/$fileId'
-      preLoaderRoute: typeof ReviewFileIdRouteImport
+    '/p/$projectId': {
+      id: '/p/$projectId'
+      path: '/p/$projectId'
+      fullPath: '/p/$projectId'
+      preLoaderRoute: typeof PProjectIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/p/$projectId/': {
+      id: '/p/$projectId/'
+      path: '/'
+      fullPath: '/p/$projectId/'
+      preLoaderRoute: typeof PProjectIdIndexRouteImport
+      parentRoute: typeof PProjectIdRoute
+    }
+    '/p/$projectId/review/$fileId': {
+      id: '/p/$projectId/review/$fileId'
+      path: '/review/$fileId'
+      fullPath: '/p/$projectId/review/$fileId'
+      preLoaderRoute: typeof PProjectIdReviewFileIdRouteImport
+      parentRoute: typeof PProjectIdRoute
     }
   }
 }
 
+interface PProjectIdRouteChildren {
+  PProjectIdIndexRoute: typeof PProjectIdIndexRoute
+  PProjectIdReviewFileIdRoute: typeof PProjectIdReviewFileIdRoute
+}
+
+const PProjectIdRouteChildren: PProjectIdRouteChildren = {
+  PProjectIdIndexRoute: PProjectIdIndexRoute,
+  PProjectIdReviewFileIdRoute: PProjectIdReviewFileIdRoute,
+}
+
+const PProjectIdRouteWithChildren = PProjectIdRoute._addFileChildren(
+  PProjectIdRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ReviewFileIdRoute: ReviewFileIdRoute,
+  PProjectIdRoute: PProjectIdRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

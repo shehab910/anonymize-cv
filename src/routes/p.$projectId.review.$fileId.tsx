@@ -1,9 +1,10 @@
 import { ArrowLeft01Icon, ArrowRight01Icon, CheckmarkCircle02Icon, Download04Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useQueries, useQuery } from "@tanstack/react-query"
-import { Link, Navigate, createFileRoute } from "@tanstack/react-router"
+import { Link, createFileRoute } from "@tanstack/react-router"
 import { useSelector } from "@tanstack/react-store"
 import { useMemo, useState } from "react"
+import type { ReactNode } from "react"
 import { toast } from "sonner"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -24,18 +25,61 @@ import type { CvFile } from "@/features/cv/store"
 import type { RedactionInput } from "@/core/types"
 import { pdf } from "@/lib/pdf-client"
 
-export const Route = createFileRoute("/review/$fileId")({ component: ReviewPage })
+export const Route = createFileRoute("/p/$projectId/review/$fileId")({ component: ReviewPage })
 
 function ReviewPage() {
-  const { fileId } = Route.useParams()
+  const { projectId, fileId } = Route.useParams()
   const files = useSelector(cvStore, (s) => s.files)
   const index = files.findIndex((f) => f.id === fileId)
   const file = files[index]
 
-  // Files live only in memory: after a reload there is nothing to review.
-  if (file?.status !== "ready") return <Navigate to="/" />
+  if (!file) {
+    return (
+      <ReviewMessage projectId={projectId} title="CV not found">
+        It may have been deleted from this project.
+      </ReviewMessage>
+    )
+  }
+  if (file.status === "reading") {
+    return (
+      <ReviewMessage projectId={projectId} title={file.fileName}>
+        <span className="inline-flex items-center gap-2">
+          <Spinner /> Reading the PDF…
+        </span>
+      </ReviewMessage>
+    )
+  }
+  if (file.status === "error") {
+    return (
+      <ReviewMessage projectId={projectId} title={file.fileName}>
+        {file.error ?? "Could not read this PDF"}
+      </ReviewMessage>
+    )
+  }
 
-  return <Review key={file.id} file={file} prev={files[index - 1]} next={files[index + 1]} position={index + 1} total={files.length} />
+  return (
+    <Review
+      key={file.id}
+      projectId={projectId}
+      file={file}
+      prev={files[index - 1]}
+      next={files[index + 1]}
+      position={index + 1}
+      total={files.length}
+    />
+  )
+}
+
+function ReviewMessage({ projectId, title, children }: { projectId: string; title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-16 text-center">
+      <h1 className="font-heading text-xl font-semibold tracking-tight">{title}</h1>
+      <p className="max-w-md text-sm text-muted-foreground">{children}</p>
+      <Link to="/p/$projectId" params={{ projectId }} className={buttonVariants({ variant: "outline" })}>
+        Back to the project
+      </Link>
+    </div>
+  )
 }
 
 type View = "detections" | "cleaned"
@@ -43,6 +87,7 @@ type View = "detections" | "cleaned"
 const EMPTY_INPUT: RedactionInput = { detections: [], kept: [], name: { first: "", others: [], source: "none" }, title: "" }
 
 interface ReviewProps {
+  projectId: string
   file: CvFile
   prev: CvFile | undefined
   next: CvFile | undefined
@@ -50,7 +95,7 @@ interface ReviewProps {
   total: number
 }
 
-function Review({ file, prev, next, position, total }: ReviewProps) {
+function Review({ projectId, file, prev, next, position, total }: ReviewProps) {
   const prefix = useSelector(cvStore, (s) => s.prefix)
   const [view, setView] = useState<View>("detections")
   const [hovered, setHovered] = useState<string | null>(null)
@@ -89,7 +134,7 @@ function Review({ file, prev, next, position, total }: ReviewProps) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Link to="/" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+        <Link to="/p/$projectId" params={{ projectId }} className={buttonVariants({ variant: "ghost", size: "sm" })}>
           <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} data-icon="inline-start" />
           All CVs
         </Link>
@@ -106,7 +151,7 @@ function Review({ file, prev, next, position, total }: ReviewProps) {
           </span>
           <ButtonGroup>
             {prev ? (
-              <Link to="/review/$fileId" params={{ fileId: prev.id }} className={buttonVariants({ variant: "outline", size: "icon-sm" })} aria-label="Previous CV">
+              <Link to="/p/$projectId/review/$fileId" params={{ projectId, fileId: prev.id }} className={buttonVariants({ variant: "outline", size: "icon-sm" })} aria-label="Previous CV">
                 <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} />
               </Link>
             ) : (
@@ -115,7 +160,7 @@ function Review({ file, prev, next, position, total }: ReviewProps) {
               </Button>
             )}
             {next ? (
-              <Link to="/review/$fileId" params={{ fileId: next.id }} className={buttonVariants({ variant: "outline", size: "icon-sm" })} aria-label="Next CV">
+              <Link to="/p/$projectId/review/$fileId" params={{ projectId, fileId: next.id }} className={buttonVariants({ variant: "outline", size: "icon-sm" })} aria-label="Next CV">
                 <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} />
               </Link>
             ) : (

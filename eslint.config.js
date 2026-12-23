@@ -49,6 +49,19 @@ export default defineConfig([
           ignoreRestSiblings: true,
         },
       ],
+      // TanStack Router loaders throw redirect() and notFound() by design.
+      "@typescript-eslint/only-throw-error": [
+        "error",
+        {
+          allow: [
+            {
+              from: "package",
+              package: "@tanstack/router-core",
+              name: ["Redirect", "NotFoundError"],
+            },
+          ],
+        },
+      ],
       // Numbers in template literals are fine; keep the rest of the rule.
       "@typescript-eslint/restrict-template-expressions": [
         "error",

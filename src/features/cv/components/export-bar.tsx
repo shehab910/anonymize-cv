@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Progress } from "@/components/ui/progress"
+import { ConfirmDelete } from "@/features/projects/components/confirm-delete"
 
 import {
   buildOutputs,
@@ -28,7 +29,7 @@ import {
   zipName,
 } from "../export"
 import type { OutputFile } from "../export"
-import { clearFiles, cvStore } from "../store"
+import { cvStore, removeAllFiles } from "../store"
 
 type Action = "folder" | "zip" | "download-redacted" | "download-both"
 
@@ -134,9 +135,17 @@ export function ExportBar() {
             </DropdownMenuContent>
           </DropdownMenu>
         </ButtonGroup>
-        <Button variant="ghost" size="lg" className="ml-auto" disabled={busy} onClick={clearFiles}>
-          Clear all
-        </Button>
+        <ConfirmDelete
+          trigger={
+            <Button variant="ghost" size="lg" className="ml-auto" disabled={busy}>
+              Delete all CVs
+            </Button>
+          }
+          title={`Delete all ${String(files.length)} CV${files.length === 1 ? "" : "s"}?`}
+          description="They are removed from this project and from this browser, with your review choices. The project itself stays. This can't be undone."
+          confirmLabel="Delete all"
+          onConfirm={removeAllFiles}
+        />
         {progress !== null ? <Progress value={progress} className="basis-full" aria-label="Export progress" /> : null}
       </CardContent>
     </Card>

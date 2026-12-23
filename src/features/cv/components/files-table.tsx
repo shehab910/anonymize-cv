@@ -16,6 +16,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Analysis } from "@/core/types"
+import { ConfirmDelete } from "@/features/projects/components/confirm-delete"
 import { cn } from "@/lib/utils"
 
 import { analyze, isEnabled, outputBaseName } from "../analysis"
@@ -25,6 +26,7 @@ import type { CvFile } from "../store"
 import { StatusBadge } from "./status-badge"
 
 interface Row {
+  projectId: string
   file: CvFile
   analysis: Analysis | null
   newName: string
@@ -103,12 +105,12 @@ const columns = column.columns([
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
     cell: (info) => {
-      const { file } = info.row.original
+      const { file, projectId } = info.row.original
       return (
         <div className="flex justify-end gap-1">
           <Link
-            to="/review/$fileId"
-            params={{ fileId: file.id }}
+            to="/p/$projectId/review/$fileId"
+            params={{ projectId, fileId: file.id }}
             className={buttonVariants({ variant: "outline", size: "sm" })}
             disabled={file.status !== "ready"}
           >
@@ -116,21 +118,20 @@ const columns = column.columns([
             Review
           </Link>
           <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Remove ${file.fileName}`}
-                  onClick={() => {
-                    removeFile(file.id)
-                  }}
-                />
+            <ConfirmDelete
+              trigger={
+                <TooltipTrigger
+                  render={<Button variant="ghost" size="icon-sm" aria-label={`Delete ${file.fileName}`} />}
+                >
+                  <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} />
+                </TooltipTrigger>
               }
-            >
-              <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} />
-            </TooltipTrigger>
-            <TooltipContent>Remove from list</TooltipContent>
+              title={`Delete ${file.fileName}?`}
+              description="The CV and your review choices for it are removed from this browser. This can't be undone."
+              confirmLabel="Delete CV"
+              onConfirm={() => removeFile(file.id)}
+            />
+            <TooltipContent>Delete from project</TooltipContent>
           </Tooltip>
         </div>
       )
@@ -143,7 +144,7 @@ function SortIndicator({ direction }: { direction: false | "asc" | "desc" }) {
   return <span aria-hidden>{direction === "asc" ? "↑" : "↓"}</span>
 }
 
-export function FilesTable() {
+export function FilesTable({ projectId }: { projectId: string }) {
   const files = useSelector(cvStore, (s) => s.files)
   const prefix = useSelector(cvStore, (s) => s.prefix)
 
@@ -151,9 +152,9 @@ export function FilesTable() {
     () =>
       files.map((file) => {
         const analysis = analyze(file)
-        return { file, analysis, newName: outputBaseName(prefix, file, analysis) }
+        return { projectId, file, analysis, newName: outputBaseName(prefix, file, analysis) }
       }),
-    [files, prefix],
+    [files, prefix, projectId],
   )
 
   const table = useTable({ features, columns, data, getRowId: (r) => r.file.id })
