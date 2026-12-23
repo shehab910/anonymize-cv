@@ -2,10 +2,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { RouterProvider, createRouter } from "@tanstack/react-router"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
+import { z } from "zod"
 
 import "./index.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { routeTree } from "./routeTree.gen"
+
+// The CSP has no 'unsafe-eval'. Without this, zod probes `new Function("")` on first parse,
+// which is caught but still reported as a CSP violation.
+z.config({ jitless: true })
 
 const queryClient = new QueryClient({
   defaultOptions: {

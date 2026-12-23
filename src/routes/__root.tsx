@@ -22,7 +22,7 @@ function RootLayout() {
         <header className="border-b">
           <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4">
             <Link to="/" className="font-heading text-base font-semibold tracking-tight">
-              CV Redactor
+              Anonymize CV
             </Link>
             <Badge variant="secondary" className="gap-1">
               <HugeiconsIcon icon={SecurityLockIcon} strokeWidth={2} data-icon="inline-start" />
