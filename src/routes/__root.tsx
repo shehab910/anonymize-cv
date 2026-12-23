@@ -8,6 +8,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router"
 
+import { Logo } from "@/components/logo"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { buttonVariants } from "@/components/ui/button"
 import { Toaster } from "@/components/ui/sonner"
@@ -47,8 +48,9 @@ function RootLayout() {
           <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4">
             <Link
               to="/"
-              className="font-heading text-base font-semibold tracking-tight"
+              className="flex items-center gap-2 font-heading text-base font-semibold tracking-tight"
             >
+              <Logo />
               Anonymize CV
             </Link>
             <div className="ml-auto flex items-center gap-1">
