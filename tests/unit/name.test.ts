@@ -11,7 +11,7 @@ import {
 import type { PageText, TextLine } from "@/core/types"
 
 function line(text: string, size: number, y: number): TextLine {
-  const chars = [...text].map((c, i) => ({ c, size, bbox: [50 + i * size * 0.5, y, 50 + (i + 1) * size * 0.5, y + size] as [number, number, number, number] }))
+  const chars = Array.from(text).map((c, i) => ({ c, size, bbox: [50 + i * size * 0.5, y, 50 + (i + 1) * size * 0.5, y + size] as [number, number, number, number] }))
   return { chars, bbox: [50, y, 50 + text.length * size * 0.5, y + size] }
 }
 

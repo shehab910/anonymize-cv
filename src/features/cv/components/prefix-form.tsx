@@ -10,7 +10,7 @@ import { CODE_LENGTH, PREFIX_PATTERN, buildBaseName } from "@/core/naming"
 
 import { cvStore, setPrefix } from "../store"
 
-export const prefixSchema = z.object({
+const prefixSchema = z.object({
   prefix: z
     .string()
     .trim()
@@ -29,13 +29,13 @@ export function PrefixForm() {
   })
 
   useEffect(() => {
-    const subscription = form.watch((values) => {
-      const parsed = prefixSchema.safeParse(values)
-      if (parsed.success) setPrefix(parsed.data.prefix)
+    return form.subscribe({
+      formState: { values: true },
+      callback: ({ values }) => {
+        const parsed = prefixSchema.safeParse(values)
+        if (parsed.success) setPrefix(parsed.data.prefix)
+      },
     })
-    return () => {
-      subscription.unsubscribe()
-    }
   }, [form])
 
   const example = `${buildBaseName(prefix, "Abdulaziz", "7F3K9Q".slice(0, CODE_LENGTH))}.pdf`

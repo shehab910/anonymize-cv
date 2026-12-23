@@ -25,7 +25,7 @@ export async function contentCode(bytes: Uint8Array, length = CODE_LENGTH): Prom
 /** Letters and digits only, title-cased: "ABDUL-AZIZ" -> "Abdul-Aziz". */
 export function fileSafeName(first: string): string {
   const cleaned = toTitleCase(first.normalize("NFKC"))
-    .replace(/[^\p{L}\p{N}\-]+/gu, "")
+    .replace(/[^\p{L}\p{N}-]+/gu, "")
     .replace(/-+/gu, "-")
     .replace(/^-|-$/gu, "")
   return cleaned.length > 0 ? cleaned : "Candidate"

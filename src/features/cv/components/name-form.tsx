@@ -9,13 +9,13 @@ import type { DetectedName } from "@/core/types"
 
 import { setNameOverride } from "../store"
 
-export const nameSchema = z.object({
+const nameSchema = z.object({
   first: z
     .string()
     .trim()
     .min(1, "Enter the first name to keep")
     .max(40, "That is too long for a first name")
-    .regex(/^[\p{L}][\p{L}'’\-]*$/u, "One word: letters, - and ' only"),
+    .regex(/^[\p{L}][\p{L}'’-]*$/u, "One word: letters, - and ' only"),
   others: z.string().trim().max(120, "Too long"),
 })
 

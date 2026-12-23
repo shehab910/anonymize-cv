@@ -7,7 +7,11 @@ import type { CvFile } from "./store"
 
 export const RENDER_SCALE = 2
 
+// Query keys identify PDF bytes by file id (or by the redaction key) instead of
+// putting megabytes of bytes into the key.
+
 export function originalPageQuery(file: CvFile, page: number) {
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- file.id identifies file.bytes
   return queryOptions({
     queryKey: ["page", file.id, "original", page],
     queryFn: async () => new Blob([(await pdf.render(file.bytes, page, RENDER_SCALE)) as Uint8Array<ArrayBuffer>], { type: "image/png" }),
@@ -16,6 +20,7 @@ export function originalPageQuery(file: CvFile, page: number) {
 
 /** Redacts with the current choices; the key changes whenever a choice does. */
 export function redactedQuery(file: CvFile, input: RedactionInput) {
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- file.id identifies file.bytes; the listed fields are what the review choices change
   return queryOptions({
     queryKey: ["redacted", file.id, input.title, input.detections.map((d) => d.id), input.kept.length],
     queryFn: () => pdf.redact(file.bytes, input),
@@ -23,6 +28,7 @@ export function redactedQuery(file: CvFile, input: RedactionInput) {
 }
 
 export function redactedPageQuery(file: CvFile, bytes: Uint8Array | undefined, key: readonly unknown[], page: number) {
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- `key` (the redacted query's key) identifies `bytes`
   return queryOptions({
     queryKey: ["page", file.id, "redacted", ...key, page],
     queryFn: async () => {
