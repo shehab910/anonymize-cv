@@ -62,11 +62,11 @@ The app is a static SPA. On Vercel, import the repo (framework preset: Vite, bui
 `pnpm build`, output `dist`). `vercel.json` adds the SPA rewrite, the CSP and security headers,
 and long-lived caching for `/assets/*`.
 
-Set `VITE_SOURCE_URL` to the public repository URL at build time to show a "Source code" link in
-the footer.
+The GitHub icon in the header links to the source. It defaults to this repository; forks set
+`VITE_SOURCE_URL` at build time to point it at their own.
 
 ## License
 
 The whole repository is licensed under [AGPL-3.0-or-later](LICENSE). The app bundles MuPDF, which is AGPL-licensed, so if you deploy it (including
-a modified version) you must offer its complete source code to users. Setting `VITE_SOURCE_URL`
-is how the deployed site links to it.
+a modified version) you must offer its complete source code to users: the header's source link
+does that, so keep it pointing at your fork (`VITE_SOURCE_URL`).

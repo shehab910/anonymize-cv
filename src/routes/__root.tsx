@@ -1,8 +1,4 @@
-import {
-  GithubIcon,
-  Linkedin01Icon,
-  SecurityLockIcon,
-} from "@hugeicons/core-free-icons"
+import { GithubIcon, Linkedin01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { QueryClient } from "@tanstack/react-query"
 import {
@@ -12,15 +8,9 @@ import {
 } from "@tanstack/react-router"
 
 import { ThemeToggle } from "@/components/theme-toggle"
-import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Toaster } from "@/components/ui/sonner"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { TooltipProvider } from "@/components/ui/tooltip"
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
@@ -48,36 +38,16 @@ function RootLayout() {
             >
               Anonymize CV
             </Link>
-            <Badge variant="secondary" className="gap-1">
-              <HugeiconsIcon
-                icon={SecurityLockIcon}
-                strokeWidth={2}
-                data-icon="inline-start"
-              />
-              Files never leave your browser
-            </Badge>
             <div className="ml-auto flex items-center gap-1">
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <a
-                      href={SOURCE_URL}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label="Source code (AGPL-3.0, no warranty)"
-                      className={buttonVariants({
-                        variant: "ghost",
-                        size: "icon",
-                      })}
-                    />
-                  }
-                >
-                  <HugeiconsIcon icon={GithubIcon} strokeWidth={2} />
-                </TooltipTrigger>
-                <TooltipContent side="bottom">
-                  Source code · AGPL-3.0, no warranty
-                </TooltipContent>
-              </Tooltip>
+              <a
+                href={SOURCE_URL}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Source code on GitHub"
+                className={buttonVariants({ variant: "ghost", size: "icon" })}
+              >
+                <HugeiconsIcon icon={GithubIcon} strokeWidth={2} />
+              </a>
               <ThemeToggle />
             </div>
           </div>

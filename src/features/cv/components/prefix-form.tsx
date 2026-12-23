@@ -4,7 +4,12 @@ import { useEffect } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { CODE_LENGTH, PREFIX_PATTERN, buildBaseName } from "@/core/naming"
 
@@ -15,7 +20,10 @@ const prefixSchema = z.object({
     .string()
     .trim()
     .max(24, "Keep it under 24 characters")
-    .refine((v) => v === "" || PREFIX_PATTERN.test(v), "Use letters, numbers, - and _ only"),
+    .refine(
+      (v) => v === "" || PREFIX_PATTERN.test(v),
+      "Use letters, numbers, - and _ only"
+    ),
 })
 
 type PrefixValues = z.infer<typeof prefixSchema>
@@ -42,6 +50,7 @@ export function PrefixForm() {
 
   return (
     <form
+      className="w-full shrink-0 md:w-72"
       onSubmit={(e) => {
         e.preventDefault()
       }}
@@ -51,7 +60,9 @@ export function PrefixForm() {
         name="prefix"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor="prefix">File name prefix (optional)</FieldLabel>
+            <FieldLabel htmlFor="prefix">
+              File name prefix (optional)
+            </FieldLabel>
             <Input
               {...field}
               id="prefix"
@@ -59,13 +70,16 @@ export function PrefixForm() {
               autoComplete="off"
               spellCheck={false}
               aria-invalid={fieldState.invalid}
-              className="max-w-60 font-mono"
+              className="font-mono"
             />
             {fieldState.error ? (
               <FieldError errors={[fieldState.error]} />
             ) : (
               <FieldDescription>
-                Files are named like <span className="font-mono text-foreground">{example}</span>
+                Files are named like{" "}
+                <span className="font-mono break-all text-foreground">
+                  {example}
+                </span>
               </FieldDescription>
             )}
           </Field>
