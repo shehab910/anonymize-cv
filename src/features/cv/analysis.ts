@@ -1,6 +1,7 @@
 import { detect } from "@/core/detect"
 import { buildBaseName } from "@/core/naming"
-import type { Analysis, Detection, RedactionInput } from "@/core/types"
+import { detectionCategories } from "@/core/types"
+import type { Analysis, Detection, DetectionCategory, RedactionInput } from "@/core/types"
 
 import type { CvFile } from "./store"
 
@@ -43,4 +44,9 @@ export function attention(analysis: Analysis): Attention {
   if (analysis.name.source === "filename" || analysis.name.source === "email") return "guessed-name"
   const hasContact = analysis.detections.some((d) => d.category === "email" || d.category === "phone")
   return hasContact ? "none" : "no-contacts"
+}
+
+/** The categories that have at least one detection, in display order. */
+export function detectedCategories(analysis: Analysis): DetectionCategory[] {
+  return detectionCategories.filter((c) => analysis.detections.some((d) => d.category === c))
 }

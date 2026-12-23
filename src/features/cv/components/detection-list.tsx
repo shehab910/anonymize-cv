@@ -1,9 +1,12 @@
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
+
 import { Checkbox } from "@/components/ui/checkbox"
-import { detectionCategories } from "@/core/types"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import type { Analysis, Detection } from "@/core/types"
 import { cn } from "@/lib/utils"
 
-import { isEnabled } from "../analysis"
+import { detectedCategories, isEnabled } from "../analysis"
 import { categoryLabel, categorySwatch } from "../categories"
 import { setToggle } from "../store"
 import type { CvFile } from "../store"
@@ -12,27 +15,39 @@ interface DetectionListProps {
   file: CvFile
   analysis: Analysis
   onHover: (id: string | null) => void
+  /** The groups that are expanded; all start collapsed. */
+  open: ReadonlySet<Detection["category"]>
+  onOpenChange: (category: Detection["category"], open: boolean) => void
 }
 
-export function DetectionList({ file, analysis, onHover }: DetectionListProps) {
-  const groups = detectionCategories
-    .map((category) => ({ category, items: analysis.detections.filter((d) => d.category === category) }))
-    .filter((g) => g.items.length > 0)
+export function DetectionList({ file, analysis, onHover, open, onOpenChange }: DetectionListProps) {
+  const groups = detectedCategories(analysis).map((category) => ({
+    category,
+    items: analysis.detections.filter((d) => d.category === category),
+  }))
 
   if (groups.length === 0) {
     return <p className="text-xs text-muted-foreground">Nothing was detected. Add text to remove below.</p>
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-1">
       {groups.map(({ category, items }) => {
         const enabledCount = items.filter((d) => isEnabled(file, d)).length
-        const groupId = `group-${category}`
+        const label = categoryLabel[category]
         return (
-          <fieldset key={category} className="flex flex-col gap-1.5">
-            <legend className="mb-1.5 flex w-full items-center gap-2">
+          <Collapsible
+            key={category}
+            className="flex flex-col"
+            data-testid={`group-${category}`}
+            open={open.has(category)}
+            onOpenChange={(next) => {
+              onOpenChange(category, next)
+            }}
+          >
+            <div className="flex items-center gap-2">
               <Checkbox
-                id={groupId}
+                aria-label={`Remove all: ${label}`}
                 checked={enabledCount === items.length}
                 indeterminate={enabledCount > 0 && enabledCount < items.length}
                 onCheckedChange={(checked) => {
@@ -43,20 +58,27 @@ export function DetectionList({ file, analysis, onHover }: DetectionListProps) {
                   )
                 }}
               />
-              <label htmlFor={groupId} className="flex items-center gap-2 text-xs font-medium">
-                <span className={cn("size-2 rounded-full", categorySwatch[category])} aria-hidden />
-                {categoryLabel[category]}
-                <span className="text-muted-foreground">
+              <CollapsibleTrigger className="group/trigger flex min-w-0 flex-1 items-center gap-2 rounded-sm py-1 text-left text-xs font-medium outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50">
+                <span className={cn("size-2 shrink-0 rounded-full", categorySwatch[category])} aria-hidden />
+                <span className="truncate">{label}</span>
+                <span className="text-muted-foreground tabular-nums">
                   {enabledCount}/{items.length}
                 </span>
-              </label>
-            </legend>
-            <ul className="flex flex-col gap-1 pl-6">
-              {items.map((d) => (
-                <DetectionItem key={d.id} file={file} detection={d} onHover={onHover} />
-              ))}
-            </ul>
-          </fieldset>
+                <HugeiconsIcon
+                  icon={ArrowDown01Icon}
+                  strokeWidth={2}
+                  className="ml-auto size-3.5 shrink-0 text-muted-foreground transition-transform group-data-panel-open/trigger:rotate-180"
+                />
+              </CollapsibleTrigger>
+            </div>
+            <CollapsibleContent>
+              <ul className="flex flex-col gap-1 pt-1 pb-2 pl-6">
+                {items.map((d) => (
+                  <DetectionItem key={d.id} file={file} detection={d} onHover={onHover} />
+                ))}
+              </ul>
+            </CollapsibleContent>
+          </Collapsible>
         )
       })}
     </div>

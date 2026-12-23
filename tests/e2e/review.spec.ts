@@ -17,6 +17,11 @@ test("review shows overlays, toggles a detection and verifies the cleaned file",
   await expect(preview.getByRole("img", { name: "Page 1" })).toBeVisible()
   await expect(preview.getByRole("button", { name: /^Keep Email: / })).toBeVisible()
 
+  // Groups start collapsed; open Phone to see its items.
+  const phoneGroup = page.getByTestId("group-phone")
+  await expect(phoneGroup.getByRole("checkbox", { name: "Remove all: Phone" })).toBeChecked()
+  await phoneGroup.getByRole("button", { name: /^Phone/u }).click()
+
   // Click the phone highlight to keep it, then click again to remove it.
   const phoneOn = preview.getByRole("button", { name: `Keep Phone: ${PHONE}` })
   const phoneOff = preview.getByRole("button", { name: `Remove Phone: ${PHONE}` })
@@ -37,4 +42,26 @@ test("review shows overlays, toggles a detection and verifies the cleaned file",
   await expect(preview.getByRole("img", { name: "Page 1" })).toBeVisible()
   await expect(preview.getByRole("button", { name: /^Keep / })).toHaveCount(0)
   await expect(page.getByTestId("verified")).toBeVisible()
+})
+
+test("the name popover edits the family name and closes", async ({ page }) => {
+  const cv = await standardFixture()
+  await openDefaultProject(page)
+  await uploadCv(page, cv)
+  await page.getByTestId("cv-row").getByRole("link", { name: "Review" }).click()
+
+  const summary = page.getByTestId("name-summary")
+  await expect(summary).toContainText("Jonathan")
+  await expect(summary.locator("s")).toHaveText("Michael Testperson")
+
+  await expect(summary).toHaveAccessibleName(/^Edit name: /u)
+  await summary.click()
+  const family = page.getByRole("textbox", { name: "Family name" })
+  await expect(family).toHaveValue("Michael Testperson")
+  await family.fill("Testperson")
+  await page.getByRole("button", { name: "Apply name" }).click()
+
+  await expect(family).toBeHidden()
+  await expect(summary.locator("s")).toHaveText("Testperson")
+  await expect(page.getByRole("textbox", { name: "Remove other text" })).toBeInViewport()
 })
