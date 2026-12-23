@@ -10,7 +10,6 @@ import { FilesTable } from "@/features/cv/components/files-table"
 import { PrefixForm } from "@/features/cv/components/prefix-form"
 import { cvStore, deleteProject } from "@/features/cv/store"
 import { ConfirmDelete } from "@/features/projects/components/confirm-delete"
-import { PrivacyBadge } from "@/features/projects/components/privacy-badge"
 import { ProjectName } from "@/features/projects/components/project-name"
 import { formatBytes } from "@/lib/format-bytes"
 
@@ -67,17 +66,14 @@ function Workspace() {
               }}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <PrivacyBadge />
-            {count > 0 ? (
-              <span
-                className="text-xs text-muted-foreground tabular-nums"
-                data-testid="project-size"
-              >
-                {count} CV{count === 1 ? "" : "s"}, {formatBytes(bytes)}
-              </span>
-            ) : null}
-          </div>
+          {count > 0 ? (
+            <span
+              className="text-xs text-muted-foreground tabular-nums"
+              data-testid="project-size"
+            >
+              {count} CV{count === 1 ? "" : "s"}, {formatBytes(bytes)}
+            </span>
+          ) : null}
         </div>
         <PrefixForm key={project.id} />
       </div>
