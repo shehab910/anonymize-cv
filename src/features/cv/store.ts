@@ -5,7 +5,7 @@ import { contentCode } from "@/core/naming"
 import type { ExtractedDoc } from "@/core/types"
 import { pdf } from "@/lib/pdf-client"
 
-export type CvStatus = "reading" | "ready" | "error"
+type CvStatus = "reading" | "ready" | "error"
 
 export interface CvFile {
   id: string
@@ -46,7 +46,7 @@ function update(id: string, change: (file: CvFile) => Partial<CvFile>) {
   }))
 }
 
-export function isPdf(bytes: Uint8Array): boolean {
+function isPdf(bytes: Uint8Array): boolean {
   // "%PDF" may be preceded by junk in the first 1 KB.
   const head = new TextDecoder("latin1").decode(bytes.subarray(0, 1024))
   return head.includes("%PDF-")

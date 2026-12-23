@@ -48,15 +48,13 @@ function csvCell(value: string | number): string {
 }
 
 /** Links each new name back to the original file name. Kept next to the originals, not inside the redacted folder. */
-export function mappingCsv(outputs: readonly OutputFile[]): string {
+function mappingCsv(outputs: readonly OutputFile[]): string {
   const rows = [["new_name", "original_file", "items_removed", "warnings"]]
   for (const o of outputs) {
     rows.push([`${o.baseName}.pdf`, o.originalName, String(o.removed), o.leftovers.join("; ")])
   }
   return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n"
 }
-
-export type SaveMode = "folder" | "zip" | "downloads"
 
 export const supportsFolderPicker = (): boolean => typeof window !== "undefined" && "showDirectoryPicker" in window
 export const supportsSavePicker = (): boolean => typeof window !== "undefined" && "showSaveFilePicker" in window

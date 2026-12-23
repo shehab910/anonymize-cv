@@ -5,7 +5,7 @@ import { pdf } from "@/lib/pdf-client"
 
 import type { CvFile } from "./store"
 
-export const RENDER_SCALE = 2
+const RENDER_SCALE = 2
 
 // Query keys identify PDF bytes by file id (or by the redaction key) instead of
 // putting megabytes of bytes into the key.

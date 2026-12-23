@@ -134,7 +134,7 @@ function hostOf(uri: string): string {
   }
 }
 
-export function isSocialHost(host: string): boolean {
+function isSocialHost(host: string): boolean {
   return SOCIAL_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))
 }
 

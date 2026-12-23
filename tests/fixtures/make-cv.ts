@@ -2,7 +2,7 @@ import * as mupdf from "mupdf"
 
 import type { Rect } from "../../src/core/types"
 
-export interface CvLine {
+interface CvLine {
   text: string
   size?: number
   x?: number

@@ -118,7 +118,7 @@ export function detectNameFromEmail(email: string): DetectedName | null {
 }
 
 /** The family name and its variants, e.g. "Al-Johni" -> stem "johni". */
-export function surnameStems(others: string[]): string[] {
+function surnameStems(others: string[]): string[] {
   const stems = new Set<string>()
   for (const token of others) {
     if (PARTICLES.has(token.toLowerCase())) continue
