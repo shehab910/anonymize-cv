@@ -16,11 +16,21 @@ Date of birth, nationality and city are kept.
 ## Privacy model
 
 Everything runs on your device. PDFs are read, analysed and redacted by
-[MuPDF](https://mupdf.com/) compiled to WebAssembly in a Web Worker. Nothing is uploaded, and the
-files are gone when you close the tab (only the theme and the file-name prefix are remembered). The site is static and its Content Security Policy
-sets `connect-src 'self'`, so the page can't send data to other servers (see `vercel.json`).
+[MuPDF](https://mupdf.com/) compiled to WebAssembly in a Web Worker. Nothing is uploaded. The site
+is static and its Content Security Policy sets `connect-src 'self'`, so the page can't send data to
+other servers (see `vercel.json`).
+
+Your work is kept in **projects**, stored in this browser's IndexedDB: the original PDFs and your
+review choices stay **only in this browser, on this device, until you delete them**. A project or
+a CV is deleted only when you click delete and confirm; closing the tab or reloading keeps
+everything. The app asks the browser for persistent storage so it isn't cleared to free space.
+Clearing your browser's site data for this page removes the projects too. Cleaned PDFs are not
+stored; they are made again when you save.
 
 ## Usage
+
+The first visit opens an "Untitled project" (rename it by clicking the name). The home page lists
+your projects; "New project" starts another, each with its own CVs and file-name prefix.
 
 1. **Upload**: drop PDFs onto the page or pick them. Each file gets a row with the detected first
    name, the new file name and a status. Rows marked "Check name" or "Name not found" need a look.
