@@ -44,7 +44,8 @@ Done and verified (2026-12-23):
 
 Remaining / ideas:
 1. Set `VITE_SOURCE_URL` and make the repo public before deploying (AGPL).
-2. Push to GitHub so `.github/workflows/ci.yml` runs (check + Playwright e2e on chromium).
+2. Repo: https://github.com/shehab910/anonymize-cv (private for now; must be public before deploy).
+   CI (`.github/workflows/ci.yml`: check + Playwright e2e) is green on main.
 3. Optional: `pnpm approve` for pending build scripts; a repo agent-instructions file.
 
 ## Gotchas learned
