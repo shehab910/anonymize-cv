@@ -52,7 +52,7 @@ export function NameForm({ fileId, name, overridden }: { fileId: string; name: D
           <FieldError errors={[errors.first]} />
         </Field>
         <Field data-invalid={errors.others !== undefined}>
-          <FieldLabel htmlFor="other-names">Other names (removed everywhere)</FieldLabel>
+          <FieldLabel htmlFor="other-names">Family name</FieldLabel>
           <Input id="other-names" aria-invalid={errors.others !== undefined} {...form.register("others")} />
           <FieldDescription>{sourceText[name.source]}</FieldDescription>
           <FieldError errors={[errors.others]} />
