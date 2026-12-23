@@ -66,7 +66,9 @@ export function countImages(bytes: Uint8Array): number {
   let n = 0
   for (let i = 0; i < doc.countPages(); i++) {
     const st = doc.loadPage(i).toStructuredText("preserve-images")
-    st.walk({ onImageBlock: () => void n++ })
+    st.walk({ onImageBlock: () => {
+        n++
+      } })
   }
   return n
 }

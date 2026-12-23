@@ -26,7 +26,7 @@ async function handleFiles(list: FileList | null) {
 }
 
 export function DropZone({ compact = false }: { compact?: boolean }) {
-  const input = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
 
   return (
@@ -68,13 +68,13 @@ export function DropZone({ compact = false }: { compact?: boolean }) {
       <Button
         variant={compact ? "outline" : "default"}
         onClick={() => {
-          input.current?.click()
+          inputRef.current?.click()
         }}
       >
         Choose files
       </Button>
       <input
-        ref={input}
+        ref={inputRef}
         type="file"
         accept="application/pdf,.pdf"
         multiple
@@ -82,7 +82,7 @@ export function DropZone({ compact = false }: { compact?: boolean }) {
         data-testid="file-input"
         onChange={(e) => {
           void handleFiles(e.currentTarget.files).finally(() => {
-            if (input.current) input.current.value = ""
+            if (inputRef.current) inputRef.current.value = ""
           })
         }}
       />

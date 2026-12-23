@@ -33,7 +33,7 @@ function ReviewPage() {
   const file = files[index]
 
   // Files live only in memory: after a reload there is nothing to review.
-  if (!file || file.status !== "ready") return <Navigate to="/" />
+  if (file?.status !== "ready") return <Navigate to="/" />
 
   return <Review key={file.id} file={file} prev={files[index - 1]} next={files[index + 1]} position={index + 1} total={files.length} />
 }

@@ -46,7 +46,8 @@ export function searchable(line: TextLine): SearchableLine {
     for (const unit of ch.c) {
       if (INVISIBLE.test(unit)) continue
       text += unit
-      for (let k = 0; k < unit.length; k++) map.push(i)
+      // One map entry per UTF-16 unit, so indices into `text` line up.
+      map.push(...new Array<number>(unit.length).fill(i))
     }
   })
   return { text, map }
