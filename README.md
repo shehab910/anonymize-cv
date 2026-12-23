@@ -67,6 +67,6 @@ the footer.
 
 ## License
 
-[AGPL-3.0](LICENSE). The app bundles MuPDF, which is AGPL-licensed, so if you deploy it (including
+The whole repository is licensed under [AGPL-3.0-or-later](LICENSE). The app bundles MuPDF, which is AGPL-licensed, so if you deploy it (including
 a modified version) you must offer its complete source code to users. Setting `VITE_SOURCE_URL`
 is how the deployed site links to it.

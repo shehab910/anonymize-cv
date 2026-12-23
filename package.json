@@ -2,6 +2,7 @@
   "name": "anonymize-cv",
   "private": true,
   "version": "0.0.1",
+  "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -68,5 +69,6 @@
     "typescript-eslint": "^8",
     "vite": "^8",
     "vitest": "^5.1.2"
-  }
+  },
+  "packageManager": "pnpm@12.30.1"
 }
