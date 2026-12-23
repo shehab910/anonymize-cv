@@ -18,6 +18,18 @@ export async function standardFixture(fileName = "Jonathan Testperson CV.pdf"): 
   return { fileName, bytes, code: await contentCode(bytes) }
 }
 
+/** Same CV with different bytes (another author in the metadata), so it isn't a duplicate. */
+export async function variantFixture(fileName: string, author: string): Promise<FixtureCv> {
+  const bytes = makeCv({ ...standardCv, author })
+  return { fileName, bytes, code: await contentCode(bytes) }
+}
+
+export async function uploadCvs(page: Page, cvs: readonly FixtureCv[]): Promise<void> {
+  await page.getByTestId("file-input").setInputFiles(
+    cvs.map((cv) => ({ name: cv.fileName, mimeType: "application/pdf", buffer: Buffer.from(cv.bytes) })),
+  )
+}
+
 export async function uploadCv(page: Page, cv: FixtureCv): Promise<void> {
   await page.getByTestId("file-input").setInputFiles({
     name: cv.fileName,

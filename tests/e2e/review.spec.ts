@@ -4,7 +4,7 @@ import { openDefaultProject, standardFixture, uploadCv } from "./fixtures"
 
 const PHONE = "+966 55 123 4567"
 
-test("review shows overlays, toggles a detection and verifies the cleaned file", async ({ page }) => {
+test("review shows overlays, toggles a detection and checks the cleaned file", async ({ page }) => {
   const cv = await standardFixture()
   await openDefaultProject(page)
   await uploadCv(page, cv)
@@ -41,7 +41,8 @@ test("review shows overlays, toggles a detection and verifies the cleaned file",
   await expect(page.getByRole("button", { name: "Cleaned result" })).toHaveAttribute("aria-pressed", "true")
   await expect(preview.getByRole("img", { name: "Page 1" })).toBeVisible()
   await expect(preview.getByRole("button", { name: /^Keep / })).toHaveCount(0)
-  await expect(page.getByTestId("verified")).toBeVisible()
+  await expect(page.getByRole("button", { name: /^Mark reviewed/u })).toBeEnabled()
+  await expect(page.getByText("Still found in the cleaned file")).toHaveCount(0)
 })
 
 test("the name popover edits the family name and closes", async ({ page }) => {
@@ -64,4 +65,26 @@ test("the name popover edits the family name and closes", async ({ page }) => {
   await expect(family).toBeHidden()
   await expect(summary.locator("s")).toHaveText("Testperson")
   await expect(page.getByRole("textbox", { name: "Remove other text" })).toBeInViewport()
+})
+
+test("the review page fits the window: only the CV view scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 })
+  const cv = await standardFixture()
+  await openDefaultProject(page)
+  await uploadCv(page, cv)
+  await page.getByTestId("cv-row").getByRole("link", { name: "Review" }).click()
+  await expect(page.getByRole("region", { name: "Preview" }).getByRole("img", { name: "Page 1" })).toBeVisible()
+
+  const sizes = await page.evaluate(() => {
+    const root = document.scrollingElement
+    const view = document.querySelector<HTMLElement>("[data-testid=cv-view]")
+    return {
+      page: [root?.scrollHeight, root?.clientHeight],
+      view: [view?.scrollHeight ?? 0, view?.clientHeight ?? 0] as const,
+    }
+  })
+  expect(sizes.page[0]).toBe(sizes.page[1])
+  expect(sizes.view[0]).toBeGreaterThan(sizes.view[1])
+  await expect(page.getByRole("contentinfo")).toBeInViewport()
+  await expect(page.getByRole("button", { name: /^Mark reviewed/u })).toBeInViewport()
 })

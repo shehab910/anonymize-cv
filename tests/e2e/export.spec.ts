@@ -25,6 +25,8 @@ test("without file pickers, the zip is downloaded with originals, cleaned copies
   await expect(page.getByRole("button", { name: "Save to folder…" })).toHaveCount(0)
   const downloadPromise = page.waitForEvent("download")
   await page.getByRole("button", { name: "Download zip" }).click()
+  // The CV isn't reviewed: saving warns first, and "Save anyway" goes ahead.
+  await page.getByRole("alertdialog").getByRole("button", { name: "Save anyway" }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe("cvs-redacted.zip")
 
