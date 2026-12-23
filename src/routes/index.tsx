@@ -9,7 +9,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { createProject } from "@/features/cv/store"
 import { PrivacyBadge } from "@/features/projects/components/privacy-badge"
 import { ProjectsTable } from "@/features/projects/components/projects-table"
-import { listProjects, storageEstimate } from "@/features/projects/db"
+import { listProjects } from "@/features/projects/db"
 import { formatBytes } from "@/lib/format-bytes"
 
 /**
@@ -31,13 +31,13 @@ export const Route = createFileRoute("/")({
         })
       }
     }
-    return { projects, estimate: await storageEstimate() }
+    return { projects }
   },
   component: ProjectList,
 })
 
 function ProjectList() {
-  const { projects, estimate } = Route.useLoaderData()
+  const { projects } = Route.useLoaderData()
   const total = projects.reduce((sum, p) => sum + p.bytes, 0)
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
@@ -122,9 +122,6 @@ function ProjectList() {
             >
               {formatBytes(total)} in {projects.length} project
               {projects.length === 1 ? "" : "s"}
-              {estimate
-                ? `. This site uses ${formatBytes(estimate.usage)} of the ${formatBytes(estimate.quota)} this browser allows it.`
-                : "."}
             </p>
           </>
         )}

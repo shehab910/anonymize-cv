@@ -246,24 +246,3 @@ export async function requestPersistence(): Promise<void> {
     // Not supported or refused: data still stays until the browser needs the space.
   }
 }
-
-/** What this site stores in the browser overall, and how much it may use. Undefined where unsupported. */
-export async function storageEstimate(): Promise<
-  { usage: number; quota: number } | undefined
-> {
-  try {
-    if (
-      typeof navigator === "undefined" ||
-      !("storage" in navigator) ||
-      typeof navigator.storage.estimate !== "function"
-    ) {
-      return undefined
-    }
-    const { usage, quota } = await navigator.storage.estimate()
-    return usage === undefined || quota === undefined
-      ? undefined
-      : { usage, quota }
-  } catch {
-    return undefined
-  }
-}
