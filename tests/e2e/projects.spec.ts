@@ -16,7 +16,7 @@ test("uploaded CVs, review choices, name and prefix survive a reload", async ({ 
   await uploadCv(page, cv)
   await expect(page.getByTestId("cv-row")).toContainText(`ENG-Jonathan-${cv.code}.pdf`)
 
-  await page.getByTestId("cv-row").getByRole("link", { name: "Review" }).click()
+  await page.getByTestId("cv-row").getByRole("link", { name: cv.fileName }).click()
   const preview = page.getByRole("region", { name: "Preview" })
   await preview.getByRole("button", { name: `Keep Phone: ${PHONE}` }).click()
   await expect(preview.getByRole("button", { name: `Remove Phone: ${PHONE}` })).toBeVisible()

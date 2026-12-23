@@ -8,7 +8,7 @@ test("review shows overlays, toggles a detection and checks the cleaned file", a
   const cv = await standardFixture()
   await openDefaultProject(page)
   await uploadCv(page, cv)
-  await page.getByTestId("cv-row").getByRole("link", { name: "Review" }).click()
+  await page.getByTestId("cv-row").getByRole("link", { name: cv.fileName }).click()
 
   await expect(page).toHaveURL(/\/review\//u)
   await expect(page.getByTestId("output-name")).toContainText(`Jonathan-${cv.code}`)
@@ -49,7 +49,7 @@ test("the name popover edits the family name and closes", async ({ page }) => {
   const cv = await standardFixture()
   await openDefaultProject(page)
   await uploadCv(page, cv)
-  await page.getByTestId("cv-row").getByRole("link", { name: "Review" }).click()
+  await page.getByTestId("cv-row").getByRole("link", { name: cv.fileName }).click()
 
   const summary = page.getByTestId("name-summary")
   await expect(summary).toContainText("Jonathan")
@@ -72,7 +72,7 @@ test("the review page fits the window: only the CV view scrolls", async ({ page 
   const cv = await standardFixture()
   await openDefaultProject(page)
   await uploadCv(page, cv)
-  await page.getByTestId("cv-row").getByRole("link", { name: "Review" }).click()
+  await page.getByTestId("cv-row").getByRole("link", { name: cv.fileName }).click()
   await expect(page.getByRole("region", { name: "Preview" }).getByRole("img", { name: "Page 1" })).toBeVisible()
 
   const sizes = await page.evaluate(() => {

@@ -1,6 +1,6 @@
-import { Delete02Icon, ViewIcon } from "@hugeicons/core-free-icons"
+import { Delete02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { useSelector } from "@tanstack/react-store"
 import {
   createColumnHelper,
@@ -11,8 +11,9 @@ import {
   useTable,
 } from "@tanstack/react-table"
 import { useMemo } from "react"
+import type { MouseEvent } from "react"
 
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Analysis } from "@/core/types"
@@ -65,11 +66,26 @@ const columns = column.columns([
   column.accessor((r) => r.file.fileName, {
     id: "original",
     header: "Original file",
-    cell: (info) => (
-      <span className="block max-w-56 truncate" title={info.getValue()}>
-        {info.getValue()}
-      </span>
-    ),
+    cell: (info) => {
+      const { file, projectId } = info.row.original
+      if (file.status !== "ready") {
+        return (
+          <span className="block max-w-56 truncate" title={info.getValue()}>
+            {info.getValue()}
+          </span>
+        )
+      }
+      return (
+        <Link
+          to="/p/$projectId/review/$fileId"
+          params={{ projectId, fileId: file.id }}
+          className="block max-w-56 truncate"
+          title={info.getValue()}
+        >
+          {info.getValue()}
+        </Link>
+      )
+    },
   }),
   column.accessor((r) => r.analysis?.name.first ?? "", {
     id: "name",
@@ -105,18 +121,9 @@ const columns = column.columns([
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
     cell: (info) => {
-      const { file, projectId } = info.row.original
+      const { file } = info.row.original
       return (
         <div className="flex justify-end gap-1">
-          <Link
-            to="/p/$projectId/review/$fileId"
-            params={{ projectId, fileId: file.id }}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-            disabled={file.status !== "ready"}
-          >
-            <HugeiconsIcon icon={ViewIcon} strokeWidth={2} data-icon="inline-start" />
-            Review
-          </Link>
           <Tooltip>
             <ConfirmDelete
               trigger={
@@ -139,6 +146,19 @@ const columns = column.columns([
   }),
 ])
 
+const interactive = 'button, a, input, label, select, textarea, [role="menuitem"], [role="checkbox"]'
+
+/** A plain click on a row opens its review; clicks on controls, modified clicks and text selection don't. */
+function shouldOpenRow(event: MouseEvent<HTMLTableRowElement>): boolean {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false
+  const target = event.target
+  // Clicks inside portalled dialogs still bubble through React; only count ones really in the row.
+  if (!(target instanceof Element) || !event.currentTarget.contains(target)) return false
+  if (target.closest(interactive)) return false
+  const selection = window.getSelection()
+  return !selection || selection.isCollapsed || selection.toString() === ""
+}
+
 function SortIndicator({ direction }: { direction: false | "asc" | "desc" }) {
   if (direction === false) return null
   return <span aria-hidden>{direction === "asc" ? "↑" : "↓"}</span>
@@ -158,6 +178,7 @@ export function FilesTable({ projectId }: { projectId: string }) {
   )
 
   const table = useTable({ features, columns, data, getRowId: (r) => r.file.id })
+  const navigate = useNavigate()
 
   return (
     <div className="overflow-hidden rounded-xl border">
@@ -185,15 +206,31 @@ export function FilesTable({ projectId }: { projectId: string }) {
           ))}
         </TableHeader>
         <TableBody>
-          {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id} data-testid="cv-row">
-              {row.getAllCells().map((cell) => (
-                <TableCell key={cell.id} className="align-top whitespace-normal">
-                  <table.FlexRender cell={cell} />
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
+          {table.getRowModel().rows.map((row) => {
+            const { file } = row.original
+            const ready = file.status === "ready"
+            return (
+              <TableRow
+                key={row.id}
+                data-testid="cv-row"
+                className={ready ? "cursor-pointer" : undefined}
+                onClick={
+                  ready
+                    ? (event) => {
+                        if (!shouldOpenRow(event)) return
+                        void navigate({ to: "/p/$projectId/review/$fileId", params: { projectId, fileId: file.id } })
+                      }
+                    : undefined
+                }
+              >
+                {row.getAllCells().map((cell) => (
+                  <TableCell key={cell.id} className="align-top whitespace-normal">
+                    <table.FlexRender cell={cell} />
+                  </TableCell>
+                ))}
+              </TableRow>
+            )
+          })}
         </TableBody>
       </Table>
     </div>
