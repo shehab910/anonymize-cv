@@ -4,6 +4,8 @@ import { useSyncExternalStore } from "react"
 
 import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
+import { Kbd } from "@/components/ui/kbd"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 const DARK_QUERY = "(prefers-color-scheme: dark)"
 
@@ -23,16 +25,27 @@ export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
   const systemDark = useSyncExternalStore(subscribeToColorScheme, prefersDark)
   const isDark = theme === "dark" || (theme === "system" && systemDark)
+  const label = isDark ? "Switch to light theme" : "Switch to dark theme"
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      onClick={() => {
-        setTheme(isDark ? "light" : "dark")
-      }}
-    >
-      <HugeiconsIcon icon={isDark ? Sun03Icon : Moon02Icon} strokeWidth={2} />
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={label}
+            aria-keyshortcuts="D"
+            onClick={() => {
+              setTheme(isDark ? "light" : "dark")
+            }}
+          />
+        }
+      >
+        <HugeiconsIcon icon={isDark ? Sun03Icon : Moon02Icon} strokeWidth={2} />
+      </TooltipTrigger>
+      <TooltipContent>
+        {label} <Kbd aria-hidden>D</Kbd>
+      </TooltipContent>
+    </Tooltip>
   )
 }
