@@ -39,6 +39,8 @@ test("marking CVs reviewed moves through the project and is remembered", async (
   // The status badge on the review page undoes a mark.
   await page.goto(projectUrl)
   await rows.nth(1).getByRole("link", { name: second.fileName }).click()
+  // Wait for the review page: until its chunk loads, the workspace's badges are still on screen.
+  await expect(page).toHaveURL(/\/review\//u)
   const status = page.getByTestId("review-status")
   await expect(status).toHaveText("Reviewed")
   await status.click()
