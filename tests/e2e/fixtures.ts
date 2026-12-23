@@ -1,0 +1,26 @@
+import type { Page } from "@playwright/test"
+
+import { contentCode } from "../../src/core/naming"
+import { makeCv, standardCv } from "../fixtures/make-cv"
+
+export interface FixtureCv {
+  /** Name the file is uploaded under. */
+  fileName: string
+  bytes: Uint8Array
+  /** The 6-character content code the app derives from the bytes. */
+  code: string
+}
+
+/** Builds the synthetic CV in memory: nothing is written to disk. */
+export async function standardFixture(fileName = "Jonathan Testperson CV.pdf"): Promise<FixtureCv> {
+  const bytes = makeCv(standardCv)
+  return { fileName, bytes, code: await contentCode(bytes) }
+}
+
+export async function uploadCv(page: Page, cv: FixtureCv): Promise<void> {
+  await page.getByTestId("file-input").setInputFiles({
+    name: cv.fileName,
+    mimeType: "application/pdf",
+    buffer: Buffer.from(cv.bytes),
+  })
+}

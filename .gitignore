@@ -31,3 +31,4 @@ playwright-report
 # Never commit real CVs
 *.pdf
 !tests/fixtures/**/*.pdf
+.tanstack/
