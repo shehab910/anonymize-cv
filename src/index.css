@@ -127,5 +127,10 @@
     }
   html {
     @apply font-sans;
+    /* Native controls and every scrollbar (not just the page's) follow the theme. */
+    color-scheme: light;
+    }
+  html.dark {
+    color-scheme: dark;
     }
 }

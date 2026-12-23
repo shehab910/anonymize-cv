@@ -5,12 +5,14 @@ import {
   Link,
   Outlet,
   createRootRouteWithContext,
+  useRouterState,
 } from "@tanstack/react-router"
 
 import { ThemeToggle } from "@/components/theme-toggle"
 import { buttonVariants } from "@/components/ui/button"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { cn } from "@/lib/utils"
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
@@ -26,10 +28,21 @@ const SOURCE_URL =
   import.meta.env.VITE_SOURCE_URL ?? "https://github.com/shehab910/anonymize-cv"
 const AUTHOR_URL = "https://www.linkedin.com/in/shehab910/"
 
+/** Routes that fill the window and scroll inside instead (on wide screens). */
+const FIXED_ROUTES = new Set<string>(["/p/$projectId/review/$fileId"])
+
 function RootLayout() {
+  const fixed = useRouterState({
+    select: (s) => s.matches.some((m) => FIXED_ROUTES.has(m.routeId)),
+  })
   return (
     <TooltipProvider>
-      <div className="flex min-h-svh flex-col">
+      <div
+        className={cn(
+          "flex min-h-svh flex-col",
+          fixed && "lg:h-dvh lg:min-h-0 lg:overflow-hidden"
+        )}
+      >
         <header className="border-b">
           <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4">
             <Link
@@ -52,7 +65,12 @@ function RootLayout() {
             </div>
           </div>
         </header>
-        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6">
+        <main
+          className={cn(
+            "mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6",
+            fixed && "lg:min-h-0 lg:pb-4"
+          )}
+        >
           <Outlet />
         </main>
         <footer className="border-t">
