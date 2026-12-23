@@ -17,9 +17,10 @@ export default defineConfig({
     baseURL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // E2E_SLOWMO=500 pnpm test:e2e --headed slows each action down so you can watch the run.
+    launchOptions: { slowMo: Number(process.env.E2E_SLOWMO ?? 0) },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  //: Vite refuses a second preview of the same project (e.g. one left open by hand).
   webServer: {
     command: `pnpm build && pnpm preview --port ${String(PORT)} --strictPort`,
     url: baseURL,
