@@ -18,6 +18,8 @@ Will be deployed to Vercel as a static SPA.
 - In the PDF: header keeps **first name only**; contacts removed with nothing in their place.
 - Remove: last name everywhere, profile photos, ID/Iqama numbers. **Keep** DOB, nationality, city.
 - Review step: user can toggle each detection, edit the name, add custom terms.
+- Name form: second field is "Family name" (only the last significant part is removed on its own;
+  middle names are not matched standalone, by the user's choice).
 - Saving: the **user chooses where to save**. Chromium: "Save to folder…" (showDirectoryPicker →
   `original/`, `redacted/`, `mapping.csv`), "Save as zip…" (showSaveFilePicker). Non-zip
   individual downloads as a fallback/option. Pickers must open **before** the slow work
@@ -29,53 +31,33 @@ Will be deployed to Vercel as a static SPA.
   `/mnt/c/Users/shehab/Downloads/testcvs` (Windows `C:\Users\shehab\Downloads\testcvs`) and are only
   used via `CV_DIR=... npx vitest run tests/integration/real-cvs.test.ts`. Never commit PDFs
   (`*.pdf` is gitignored).
-- **Work must never disappear on its own.** Everything is saved as **projects** that the user
-  creates and deletes **explicitly** (see task 1).
+- **Work must never disappear on its own.** Everything is saved as **projects**; deleting is
+  always explicit with a confirm (a default project may be created automatically).
 - User rule: **never use the TypeScript `any` type**.
 
 ## Status (2026-12-23)
-Working and committed on `main` (pushed up to the CI action bump; later commits are local only,
-push them):
-- Upload → table → review (overlays, toggles, name edit, custom terms) → cleaned preview with
-  leftover check → Save to folder / zip / downloads. Header: GitHub icon + theme toggle; privacy
-  badge sits next to the page heading; prefix input has a fixed width so it no longer moves.
-- Uploading on a non-secure origin (plain http that isn't localhost) shows "Open this page over https".
-- `pnpm check` = `tsc -b` + eslint (all plugins) + knip + vitest (88 tests). `pnpm test:e2e`
-  (4 Playwright specs) and `CV_DIR=/mnt/c/Users/shehab/Downloads/testcvs pnpm test:real` (11/11) pass.
-  CI (`.github/workflows/ci.yml`) runs check + e2e.
+Working and committed on `main`, pushed:
+- **Projects** (IndexedDB via `idb`, `src/features/projects/db.ts`; stores `projects`, `files`,
+  `blobs`). `/` = project table (Name, CVs, Storage, Updated, Created, delete; add columns in
+  `projects-table.tsx`), `/p/$projectId` = workspace, `/p/$projectId/review/$fileId` = review.
+  Every review change is written through; `extracted` is not stored (re-extracted on load).
+  `navigator.storage.persist()` on create/add. Deletes (CV, project, all CVs) always confirm.
+  Choices: default name "Untitled project" (rename inline); prefix per project, seeded from the
+  last-used prefix (localStorage). A default project is created once per app start only when there
+  are none; deleting the last one leaves the empty list until the next start.
+- **Review page (compact layout, user liked it):** save buttons + Verified badge in the top bar;
+  name is one clickable line opening the name form in a popover (info tooltips per field; the field
+  is labelled "Family name"); hint on the tabs row; groups collapsed with Expand/Collapse all;
+  "Remove other text" pinned at the bottom; `use-viewport-fit.ts` caps the sidebar to the viewport.
+- Upload → review → cleaned preview with leftover check → Save to folder / zip / downloads.
+- `pnpm check` = `tsc -b` + eslint + knip + vitest (110 tests). `pnpm test:e2e` (9 Playwright specs)
+  and `CV_DIR=/mnt/c/Users/shehab/Downloads/testcvs pnpm test:real` (11/11) pass. CI runs check + e2e.
 - `vercel.json`: SPA rewrite, strict CSP, security headers; `vite preview` mirrors them.
 
 ## Next tasks (in order)
-1. **Persistent projects (top priority; the user lost work on a page refresh).** Today all CVs live
-   in memory (`cvStore` in `src/features/cv/store.ts`; only the prefix is in localStorage), so a
-   refresh wipes everything. Build:
-   - Projects stored in **IndexedDB**: per project an id, name, created/updated time, prefix, and
-     its files (original bytes as Blob, fileName, code, nameOverride, customTerms, toggles).
-     Don't persist `extracted`; re-run extraction in the worker on load.
-   - **Explicit only:** "New project" creates one; deleting a project or a file needs an explicit
-     action with a confirm dialog. Never auto-clear, never delete on navigation or refresh.
-   - Routes along the lines of `/` = project list, `/p/$projectId` = workspace,
-     `/p/$projectId/review/$fileId`; reopening restores everything, review state included.
-   - Call `navigator.storage.persist()` so the browser doesn't evict the data; update the README
-     privacy section (files are stored only in this browser, on this device, until deleted).
-   - Tests: unit tests for the storage layer; e2e: upload → reload → still there; delete → gone.
-   - Small details not decided yet (default project name, prefix per project vs global): choose
-     sensibly and mention them in the summary.
-2. **Review page: save vertical space.** At 1440×900 the sidebar needs ~1090px but has ~870px, so
-   "Removed items" is cut off and "Remove other text" is hidden. Proposal given to the user (they
-   haven't picked yet, so confirm before building):
-   - Save card (~140px) → into the top bar next to "1 of 1 ‹ ›"; Verified becomes a badge by the
-     file name.
-   - Name card (~250px) → one line at the top of Removed items ("Name: Jonathan ~~Michael
-     Testperson~~ ✎"), the pencil opens the same form in a popover.
-   - "Highlighted items will be removed…" hint → same row as the Original/Cleaned tabs.
-   - Removed-items groups collapsed by default (group checkbox still toggles all).
-   - "Remove other text" input pinned to the bottom of the sidebar.
-3. **Name field label (open question for the user).** "Other names (removed everywhere)" is
-   inaccurate: outside the full-name phrase only the family name (last significant part, with
-   Al-/El- variants) is removed everywhere; a standalone middle name is not. Either relabel to
-   "Family name" or also match middle names on their own (risk: common words).
-4. Before deploying: make the GitHub repo public (AGPL). Optional: `pnpm approve` for pending
+1. Ideas the user mentioned for later: more project-table columns (e.g. review status per project).
+   No e2e test covers Expand/Collapse all yet.
+2. Before deploying: make the GitHub repo public (AGPL). Optional: `pnpm approve` for pending
    build scripts.
 
 ## Dev environment (WSL2, mirrored networking)
