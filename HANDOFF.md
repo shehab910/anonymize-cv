@@ -45,7 +45,7 @@ Done and verified (2026-12-23):
 Remaining / ideas:
 1. Set `VITE_SOURCE_URL` and make the repo public before deploying (AGPL).
 2. Push to GitHub so `.github/workflows/ci.yml` runs (check + Playwright e2e on chromium).
-3. Optional: `pnpm approve` for pending build scripts; a repo CLAUDE.md.
+3. Optional: `pnpm approve` for pending build scripts; a repo agent-instructions file.
 
 ## Gotchas learned
 - Letter-spaced Word PDFs emit ~0-width spaces; `dropSpuriousSpaces` fixes this (keep it).
