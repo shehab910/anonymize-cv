@@ -171,7 +171,7 @@ function Review({ file, prev, next, position, total }: ReviewProps) {
           </div>
         </section>
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:max-h-[calc(100svh-2rem)] lg:self-start lg:overflow-y-auto">
+        <aside className="flex flex-col gap-4 p-px *:shrink-0 lg:sticky lg:top-4 lg:max-h-[calc(100svh-2rem)] lg:self-start lg:overflow-y-auto">
           <Card>
             <CardHeader>
               <CardTitle>Save</CardTitle>

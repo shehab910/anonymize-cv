@@ -34,3 +34,5 @@ const api = {
 export type PdfWorkerApi = typeof api
 
 Comlink.expose(api)
+// Tell the page we are listening; see pdf-client.ts.
+self.postMessage("pdf-worker:ready")

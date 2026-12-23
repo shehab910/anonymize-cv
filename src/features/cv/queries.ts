@@ -17,7 +17,8 @@ export function originalPageQuery(file: CvFile, page: number) {
 /** Redacts with the current choices; the key changes whenever a choice does. */
 export function redactedQuery(file: CvFile, input: RedactionInput) {
   return queryOptions({
-    queryKey: ["redacted", file.id, input.title, input.detections.map((d) => d.id), input.kept.length],
+    // The whole input: a name edit can change what is removed while the detection ids stay the same.
+    queryKey: ["redacted", file.id, input],
     queryFn: () => pdf.redact(file.bytes, input),
   })
 }
