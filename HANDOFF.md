@@ -11,13 +11,9 @@ Will be deployed to Vercel as a static SPA.
 - Name: the site/project is **Anonymize CV** (package `anonymize-cv`, page title "Anonymize CV").
 - Redaction: **MuPDF WASM true redaction** (`mupdf` npm, AGPL), no black boxes, layout kept.
   AGPL means the repo should be public; footer shows a source link via `VITE_SOURCE_URL`.
-- Growth into a multi-tool suite: the tool is **deployed separately** (own subdomain or own
-  path with its own build). The main webapp only **links** to it and never imports it as a
-  package, which keeps the main webapp outside the AGPL. Planned monorepo split:
-  `packages/ui` (shared shadcn/theme, MIT, no MuPDF), `packages/redactor-core` (the pure
-  `src/core/{detect,patterns,name,text,naming}.ts`, MIT, importable by the main app),
-  `apps/anonymize-cv` (AGPL: MuPDF `extract.ts`/`redact.ts`, worker, UI). No MuPDF code may
-  ever go into an MIT package.
+- Licensing / suite: the **whole repo is AGPL-3.0-or-later** (no monorepo split, decided
+  2026-12-23). Other tools copy what they need from here. The tool is deployed separately
+  and the main webapp only links to it, never importing it.
 - In the PDF: header keeps **first name only**; contacts removed with nothing in their place.
 - Remove: last name everywhere, profile photos, ID/Iqama numbers. **Keep** DOB, nationality, city.
 - Review step: user can toggle each detection, edit the name, add custom terms.
@@ -47,11 +43,9 @@ Done and verified (2026-12-23):
 - Renamed to Anonymize CV; README; LICENSE (AGPL-3.0); scaffold leftovers removed.
 
 Remaining / ideas:
-1. Monorepo split per the decision above (pnpm workspace: `packages/ui`, `packages/redactor-core`,
-   `apps/anonymize-cv`). Give the MIT packages their own LICENSE and keep the root/app AGPL.
-2. Set `VITE_SOURCE_URL` and make the repo public before deploying (AGPL).
-3. Optional: `pnpm approve` for pending build scripts; a repo CLAUDE.md; remove the unused shadcn
-   components (`empty`, `scroll-area`, `switch`); run e2e in CI (needs `npx playwright install chromium`).
+1. Set `VITE_SOURCE_URL` and make the repo public before deploying (AGPL).
+2. Push to GitHub so `.github/workflows/ci.yml` runs (check + Playwright e2e on chromium).
+3. Optional: `pnpm approve` for pending build scripts; a repo CLAUDE.md.
 
 ## Gotchas learned
 - Letter-spaced Word PDFs emit ~0-width spaces; `dropSpuriousSpaces` fixes this (keep it).
