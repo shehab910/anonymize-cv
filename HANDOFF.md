@@ -10,10 +10,11 @@ Will be deployed to Vercel as a static SPA.
 ## Decisions already made with the user (do not re-ask)
 - Name: the site/project is **Anonymize CV** (package `anonymize-cv`, page title "Anonymize CV").
 - Redaction: **MuPDF WASM true redaction** (`mupdf` npm, AGPL), no black boxes, layout kept.
-  AGPL means the repo should be public; footer shows a source link via `VITE_SOURCE_URL`.
-- Licensing / suite: the **whole repo is AGPL-3.0-or-later** (no monorepo split, decided
-  2026-12-23). Other tools copy what they need from here. The tool is deployed separately
-  and the main webapp only links to it, never importing it.
+  AGPL: the header GitHub icon links to the source (defaults to the repo; forks override with
+  `VITE_SOURCE_URL`). The footer is "© 2026 Anonymize CV · Open source under AGPL-3.0" + "Developed by
+  Shehab Ihab" (LinkedIn). Don't put attribution to Claude/Anthropic anywhere.
+- Licensing / suite: the **whole repo is AGPL-3.0-or-later**, no monorepo split. Other tools copy
+  what they need from here. The tool is deployed separately; the main webapp only links to it.
 - In the PDF: header keeps **first name only**; contacts removed with nothing in their place.
 - Remove: last name everywhere, profile photos, ID/Iqama numbers. **Keep** DOB, nationality, city.
 - Review step: user can toggle each detection, edit the name, add custom terms.
@@ -28,25 +29,64 @@ Will be deployed to Vercel as a static SPA.
   `/mnt/c/Users/shehab/Downloads/testcvs` (Windows `C:\Users\shehab\Downloads\testcvs`) and are only
   used via `CV_DIR=... npx vitest run tests/integration/real-cvs.test.ts`. Never commit PDFs
   (`*.pdf` is gitignored).
+- **Work must never disappear on its own.** Everything is saved as **projects** that the user
+  creates and deletes **explicitly** (see task 1).
 - User rule: **never use the TypeScript `any` type**.
 
-## Status
-Done and verified (2026-12-23):
-- Core detection + MuPDF redaction (`src/core/*`), UI, worker. The app runs end to end in the
-  browser: upload, table, review overlays, toggles, name edit, custom terms, cleaned preview,
-  Save to folder, Save as zip, fallback downloads. 10 of the 11 real CVs ran through the UI cleanly.
-- `pnpm check` (`tsc -b` + eslint with every plugin + vitest, 88 tests) passes.
-  `pnpm test:e2e` (4 Playwright specs: upload/rename, review/toggle/verified, zip export with
-  the pickers deleted, redacted text check) passes. `CV_DIR=... pnpm test:real`: 11/11 pass.
-- `vercel.json` (SPA rewrite, strict CSP, security headers, immutable `/assets`). `vite preview`
-  reads the same headers from `vercel.json`, and the CSP was checked against WASM, the worker and the preview.
-- Renamed to Anonymize CV; README; LICENSE (AGPL-3.0); scaffold leftovers removed.
+## Status (2026-12-23)
+Working and committed on `main` (pushed up to the CI action bump; later commits are local only,
+push them):
+- Upload → table → review (overlays, toggles, name edit, custom terms) → cleaned preview with
+  leftover check → Save to folder / zip / downloads. Header: GitHub icon + theme toggle; privacy
+  badge sits next to the page heading; prefix input has a fixed width so it no longer moves.
+- Uploading on a non-secure origin (plain http that isn't localhost) shows "Open this page over https".
+- `pnpm check` = `tsc -b` + eslint (all plugins) + knip + vitest (88 tests). `pnpm test:e2e`
+  (4 Playwright specs) and `CV_DIR=/mnt/c/Users/shehab/Downloads/testcvs pnpm test:real` (11/11) pass.
+  CI (`.github/workflows/ci.yml`) runs check + e2e.
+- `vercel.json`: SPA rewrite, strict CSP, security headers; `vite preview` mirrors them.
 
-Remaining / ideas:
-1. Set `VITE_SOURCE_URL` and make the repo public before deploying (AGPL).
-2. Repo: https://github.com/shehab910/anonymize-cv (private for now; must be public before deploy).
-   CI (`.github/workflows/ci.yml`: check + Playwright e2e) is green on main.
-3. Optional: `pnpm approve` for pending build scripts; a repo agent-instructions file.
+## Next tasks (in order)
+1. **Persistent projects (top priority; the user lost work on a page refresh).** Today all CVs live
+   in memory (`cvStore` in `src/features/cv/store.ts`; only the prefix is in localStorage), so a
+   refresh wipes everything. Build:
+   - Projects stored in **IndexedDB**: per project an id, name, created/updated time, prefix, and
+     its files (original bytes as Blob, fileName, code, nameOverride, customTerms, toggles).
+     Don't persist `extracted`; re-run extraction in the worker on load.
+   - **Explicit only:** "New project" creates one; deleting a project or a file needs an explicit
+     action with a confirm dialog. Never auto-clear, never delete on navigation or refresh.
+   - Routes along the lines of `/` = project list, `/p/$projectId` = workspace,
+     `/p/$projectId/review/$fileId`; reopening restores everything, review state included.
+   - Call `navigator.storage.persist()` so the browser doesn't evict the data; update the README
+     privacy section (files are stored only in this browser, on this device, until deleted).
+   - Tests: unit tests for the storage layer; e2e: upload → reload → still there; delete → gone.
+   - Small details not decided yet (default project name, prefix per project vs global): choose
+     sensibly and mention them in the summary.
+2. **Review page: save vertical space.** At 1440×900 the sidebar needs ~1090px but has ~870px, so
+   "Removed items" is cut off and "Remove other text" is hidden. Proposal given to the user (they
+   haven't picked yet, so confirm before building):
+   - Save card (~140px) → into the top bar next to "1 of 1 ‹ ›"; Verified becomes a badge by the
+     file name.
+   - Name card (~250px) → one line at the top of Removed items ("Name: Jonathan ~~Michael
+     Testperson~~ ✎"), the pencil opens the same form in a popover.
+   - "Highlighted items will be removed…" hint → same row as the Original/Cleaned tabs.
+   - Removed-items groups collapsed by default (group checkbox still toggles all).
+   - "Remove other text" input pinned to the bottom of the sidebar.
+3. **Name field label (open question for the user).** "Other names (removed everywhere)" is
+   inaccurate: outside the full-name phrase only the family name (last significant part, with
+   Al-/El- variants) is removed everywhere; a standalone middle name is not. Either relabel to
+   "Family name" or also match middle names on their own (risk: common words).
+4. Before deploying: make the GitHub repo public (AGPL). Optional: `pnpm approve` for pending
+   build scripts.
+
+## Dev environment (WSL2, mirrored networking)
+- Open the dev server from Windows at **http://127.0.0.1:5174** (`pnpm dev --port 5174`).
+  Port 5173 (and 3000) are taken by old Windows `netsh portproxy` rules pointing at a stale WSL IP;
+  the user can remove them from an admin PowerShell. Windows `localhost` tries `::1` first and
+  hangs, so use `127.0.0.1`.
+- The app needs a secure context (https, localhost or 127.0.0.1): `crypto.subtle` and the save
+  pickers don't exist on plain http LAN addresses.
+- WSLg Chromium has no GTK in WSL, so its file picker doesn't open; use Windows Chrome.
+- jq is installed at `~/.local/bin/jq`.
 
 ## Gotchas learned
 - Letter-spaced Word PDFs emit ~0-width spaces; `dropSpuriousSpaces` fixes this (keep it).
